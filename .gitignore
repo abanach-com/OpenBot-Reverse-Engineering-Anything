@@ -1,0 +1,34 @@
+# Local build and language caches
+/dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+node_modules/
+.cache/
+
+# Local environment and private material
+.env*
+*[Pp]rivate*[Kk]ey*
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Local exports and nested archives
+*.zip
+*.tar
+*.tgz
+*.gz
+*.7z
+*.rar
+*.part
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
