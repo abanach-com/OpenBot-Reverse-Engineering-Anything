@@ -6,14 +6,14 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 - An [OpenBot installation](https://github.com/nightly-labs/openbot/releases), access to the target server, and a configured model provider for each agent.
 - A separate REA installation for REA-backed workflows. Install supported Node.js and npm on the machine that runs REA, then connect REA to the target OpenBot server. See [commands and providers](docs/COMMANDS_AND_PROVIDERS.md), [REA documentation](https://rea.tools/), and the [rea-agents npm package](https://www.npmjs.com/package/rea-agents).
-- Optional static providers include Ghidra, IDA, Hopper, Kuna, objdump, JADX, JEB, Apktool and Wakaru. TShark and capinfos read saved packets, WABT inspects WebAssembly, sigrok-cli decodes recorded signals, and Docker supports AgentEnv runs. REA also integrates Cutter, Rizin, Frida, GDB and ADB. The team's runtime analyst uses prerecorded observations. [Commands and providers](docs/COMMANDS_AND_PROVIDERS.md).
+- Choose optional providers for the task you plan to run. The first-run ZIP inventory uses REA's archive reader. For example, saved packet summaries can use TShark and capinfos, and WebAssembly interface checks can use WABT. [Commands and providers](docs/COMMANDS_AND_PROVIDERS.md).
 - Python 3.10 or later to validate the source and build the ZIP locally.
 
 ## Install in OpenBot
 
 ### Import the team ZIP
 
-1. Download `OpenBot-Reverse-Engineering-Anything.zip` from [team releases](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/releases) when available, or [build it locally](#build-the-zip). The archive contains [openbot-import.json](openbot-import.json) at its root.
+1. If a release asset is available, download `OpenBot-Reverse-Engineering-Anything.zip` from [team releases](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/releases). You can also download the verified build artifact from a successful [validation run](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/actions/workflows/validate.yml) while signed in. Extract the artifact wrapper and select the import ZIP inside. To build it yourself, download the source for your chosen [version tag](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/tags) and [build the team ZIP](#build-the-zip). The generated import ZIP contains [openbot-import.json](openbot-import.json) at its root.
 2. Open **Server settings → Import** on the target server and choose the ZIP. Use the desktop app for a local host. For a joined host, the client and host need a compatible Agent Import capability. The pinned source documents joined-server import on desktop and web, and the v2 file route on mobile. If the Import screen is absent, use a supported client. [OpenBot agent import](https://github.com/nightly-labs/openbot/blob/49b88b1d7158360cf6e02edbf919bfaedc80d19e/docs/architecture/agents.md#agent-import), [joined-server import](https://github.com/nightly-labs/openbot/blob/49b88b1d7158360cf6e02edbf919bfaedc80d19e/docs/architecture/servers.md#agent-import-from-a-joined-server).
 3. Review the preview. Select all nine agents and the team channel, then apply the import.
 4. Check the names, imported workspace charters, skills, channel membership, and lead. Create the **Reverse Engineering (REA)** sidebar section and move the agents into it if you want the same sidebar arrangement as the bootstrap prompt. The supplied manifest has no schedules.
@@ -25,8 +25,6 @@ Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your targ
 ### Add an individual skill from GitHub
 
 Open the target agent's skills settings and choose the GitHub import option. Paste the skill's **GitHub folder** link from the catalog, review the preview, and install it. For the role's full workspace charter and its place on the team, use team ZIP import or the bootstrap prompt. [OpenBot GitHub skill source](https://github.com/nightly-labs/openbot/blob/49b88b1d7158360cf6e02edbf919bfaedc80d19e/src/main/github-skill-source.ts).
-
-The release download, bootstrap GitHub source, and GitHub skill folder links depend on publication of the corresponding team repository content.
 
 ## Team roster
 
@@ -74,7 +72,7 @@ See [architecture](docs/ARCHITECTURE.md), [workflows](docs/WORKFLOWS.md), and th
 
 ## Task templates
 
-Open the [tasks directory](tasks/) and choose a template by its task number.
+After a team import, ask Orion for a task by number. Its seven templates are available locally in `imported/tasks/`. You can also browse the [source templates](tasks/) before installation.
 
 | Task | Use it to check | Expected result |
 | --- | --- | --- |
@@ -86,11 +84,11 @@ Open the [tasks directory](tasks/) and choose a template by its task number.
 | TASK-06 · AgentEnv fixtures | Finite states and actions in original web and desktop UI | Local fixture package and coverage record |
 | TASK-07 · Clean-room verification | An original fixture against agreed visible requirements | Requirements-to-evidence mapping and independent verdicts |
 
-For a first run, start with TASK-01 and a supplied synthetic binary. Fill in the scope, input identity, and expected result, then submit it in the team channel. Use the template's acceptance cases to check the handoff.
+For a first run, [inspect this team's import ZIP](docs/WORKFLOWS.md#first-run-team-zip-inventory) with REA. The example uses the package you already built or downloaded. Then choose a task template that matches your own inputs.
 
 ## Build the ZIP
 
-Validate the source, build the import ZIP, and compare the finished archive with the source files.
+Run all three commands from the directory containing `openbot-import.json`. The final command verifies the archive against the source.
 
 ```sh
 python scripts/validate_team.py
@@ -98,6 +96,6 @@ python scripts/build_openbot_zip.py
 python scripts/validate_team.py --archive dist/OpenBot-Reverse-Engineering-Anything.zip
 ```
 
-The builder writes `dist/OpenBot-Reverse-Engineering-Anything.zip` with stable entry order and metadata. The ZIP carries the manifest, agent charters and skills, and reader documentation and tasks. A repeated build from the same input bytes yields the same archive.
+The builder writes `dist/OpenBot-Reverse-Engineering-Anything.zip` with stable entry order and metadata. The ZIP carries the manifest, agent charters and skills, and reader documentation and tasks. A repeated build from the same input bytes yields the same archive. The Git attributes keep packaged text files on LF line endings across fresh checkouts.
 
 [MIT license](LICENSE).

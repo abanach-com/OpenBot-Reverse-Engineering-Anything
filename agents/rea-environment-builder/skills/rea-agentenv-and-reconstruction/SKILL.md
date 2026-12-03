@@ -17,4 +17,6 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 3. Preview environment coverage using `export_environment_bundle` with `dry_run: true`. For a fully synthetic, self-authored web fixture, build the local export from the saved HAR as described in the reference. Review its included files, supported reads and withheld writes before testing.
 4. Hand QA the fixture case IDs, comparable recordings, expected outcomes and unknowns. Keep compatibility claims bounded to fixture states and covered assertions.
 
+Use the [synthetic Notes preflight](references/fixture-coverage.md#synthetic-notes-preflight) to check the local REA build and coverage report before accepting an operator's recording. Report the bundle build, the operations covered by the capture and the UI acceptance cases as separate results.
+
 See [Fixture and AgentEnv coverage reference](references/fixture-coverage.md).

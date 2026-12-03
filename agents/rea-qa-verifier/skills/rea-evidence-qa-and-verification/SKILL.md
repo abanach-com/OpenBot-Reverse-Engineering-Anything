@@ -12,9 +12,9 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 
 ## Independent verification
 
-1. Freeze a finite list of expected release facts before examining the results. Require comparable input digests, tool/provider versions, fixture settings and observation authority.
+1. Read the frozen case IDs, expected values, input digests, and required coverage before examining results. Check that the witness covers the declared build and scenario and derive your verdict before opening the producer's summary.
 2. Reopen reviewed canonical bundles with `import_evidence_bundle` or inspect a specific retained row from an Evidence file. Use `compare_bundles` to review exact record membership and scope a meaningful producer-specific comparison.
 3. Use `compare_artifacts`, `compare_managed_members` or `compare_wasm_interfaces` according to source family. Run `verify_reconstruction` only with a reviewed finite typed specification supported by the connected schema.
-4. Record each claim as pass, fail or unknown with the supporting Evidence and reason. Verify any claimed Unknown closure with `verify_unknown_resolution`. Return unresolved mandatory gates to the Commander.
+4. Record each case ID, input digest, observed value, witness locator, and verdict. Use pass when the witness confirms the expected value, fail when it contradicts it, and unverified when identity or coverage is missing. Verify any claimed REA Unknown closure with `verify_unknown_resolution`. Keep earlier verdicts tied to their digests and return unresolved required cases to the Commander.
 
 See [Comparison and verification reference](references/verification.md).

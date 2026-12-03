@@ -17,7 +17,7 @@ Admit the input aliases, exact SHA-256 values, source, allowed fields, inspectio
 
 1. Write a state table that names each starting state, public UI action, and visible result. If a retained synthetic capture is available, review its bounded `environment-manifest` and `environment-coverage` views for the admitted states.
 2. Author local web and desktop UI fixtures with original presentation and local synthetic state. Implement the agreed transitions and a deterministic reset. Exercise only the authored UI controls under the fixture's test harness.
-3. For the web variant, export the self-authored fixture's synthetic HAR to a new directory and inspect the generated AgentEnv manifest and task. For the Linux desktop variant, use the [construction playbook](../agents/rea-environment-builder/files/AGENTENV_CONSTRUCTION_PLAYBOOK.md) to capture the original Notes fixture and export its measured task on a supported build host.
+3. For the web variant, export the self-authored fixture's synthetic HAR to a new directory and inspect the generated AgentEnv manifest and task. For the Linux desktop variant, the Environment Builder follows `imported/AGENTENV_CONSTRUCTION_PLAYBOOK.md` in its own workspace to capture the original Notes fixture and export its measured task on a supported build host.
 4. Package the authored assets, state/reset instructions, and tests. Report the format, digest, and observed test result separately for each platform. If a build host is unavailable, name the unverified export and preserve the original fixture for a later run.
 
 ## Deliverables

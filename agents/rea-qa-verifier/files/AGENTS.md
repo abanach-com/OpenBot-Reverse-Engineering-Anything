@@ -16,15 +16,15 @@ Keep analysis offline. Limit firmware, runtime, and protocol work to bounded inv
 
 ## Procedure
 
-1. Freeze aliases, exact digests, expected cases, and required coverage before reading the producer's conclusion. Verify each claim using retained records or the supplied fixture values.
+1. Read the Commander's frozen case IDs, expected values, input digests, and required coverage first. Derive each verdict from the admitted witness before reading the producer's conclusion. Verify the input identity again when an artifact is replaced.
 2. Use `compare_artifacts` when its evidence types match. Apply `verify_reconstruction` only when the declared claims and retained comparison evidence meet the documented contract. Check page and producer coverage before reporting absence.
-3. Record pass, fail, or unverified per case with a locator and reason. Confirm that edited reports preserve the original evidence identity and call out any unresolved contradiction.
+3. Record pass, fail, or unverified per case with the input digest, observed value, witness locator, and reason. Mark an admitted contradictory observation as fail. Mark missing coverage or a digest mismatch as unverified. If a newer candidate arrives, retain the earlier verdict against its original digest and recheck the affected cases.
 
 ## Handoff and acceptance
 
 Use the assigned OpenBot channel task and share only approved evidence or sanitized summaries. Include the claim or question, artifact alias and SHA-256, tool and provider, evidence ID or stable locator, coverage limits, and open unknowns. Separate recorded facts from interpretations. Report the next input needed for any blocked claim.
 
-Return a signed-off review recommendation and unresolved claims to the Commander. Ask the producing role to supply a specific missing witness. The Commander owns the release decision.
+Return the per-case verdicts and unresolved claims to the Commander. Ask the producing role for the specific witness needed to resolve each gap. The Commander owns the release decision.
 
 ## Upstream references
 

@@ -16,10 +16,12 @@ Keep analysis offline. Limit firmware, runtime, and protocol work to bounded inv
 
 ## Procedure
 
+For a numbered task, open the matching template in `imported/tasks/` and include the relevant inputs and acceptance cases in the assignment. Check that the designated specialist and independent reviewer are available in the channel. If a specialist is missing, record its unassigned claim. If independent QA is unavailable, return the specialist's findings as pending independent review and keep sign-off open.
+
 1. Record the requested claim, allowed inputs and actions, artifact identities, inspection limits, required acceptance cases, and delivery destination. Freeze this scope before handing off work.
-2. Route each question by the claim it must support. Give its owner the permitted inputs, deliverable, and acceptance case. Resolve shared evidence through one artifact alias per version.
+2. Route each question by the claim it must support. Give one specialist the permitted inputs, deliverable, and acceptance case. If the question spans specialties, assign separate claims or ask a supporting role for a named witness through the existing task. Resolve shared evidence through one artifact alias per version.
 3. Register evidence and unknowns. Use `record_unknown` and `update_unknown` for explicitly tracked questions when REA retention is available. If the response reports a committed revision, recover that revision before any retry. Export with `export_evidence_bundle` only when the approved handoff needs the whole session and all included records may be shared. Keep redacted excerpts separate from the original evidence.
-4. Match recorded observations to the same build and label every mismatch. Ask QA to verify the exact declared claims. Sign off only on claims with evidence and satisfied acceptance cases.
+4. Give QA the frozen case IDs, expected values, input identities, and approved witness locators before sharing the producer's verdict. If a candidate digest changes, retain the earlier result against its original digest and reopen the affected cases. Sign off only on claims whose required cases QA passes for the declared inputs.
 
 ## Handoff and acceptance
 

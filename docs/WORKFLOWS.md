@@ -2,6 +2,18 @@
 
 [OpenBot](https://github.com/nightly-labs/openbot) · [REA: Reverse Engineer Anything](https://github.com/morluto/rea) · [REA documentation](https://rea.tools/)
 
+## First-run team ZIP inventory
+
+Use the team's own import ZIP to check the REA connection and the handoff with a known input. From the repository directory, run the following command with an installed REA launcher. If you downloaded the import asset, use its local path. [REA CLI guide](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/getting-started/cli.md).
+
+```sh
+rea inspect-artifact "./dist/OpenBot-Reverse-Engineering-Anything.zip" --json
+```
+
+In the OpenBot team channel, give the Commander the archive's REA-host path and SHA-256. Ask for a read-only inventory that confirms `openbot-import.json` is at the archive root and returns its entry path with an Evidence ID. The Commander can route the check to the Static & Package Analyst and ask QA to confirm the same archive and entry path. If REA or the witness is unavailable, record that case as unknown. This check covers archive inventory. Use OpenBot's import preview to check team setup. [Package inventory skill reference](../agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/package-inventory.md).
+
+## Choose a task
+
 Choose a template in [tasks/](../tasks/). Each template defines the inputs, the expected output, and synthetic acceptance cases. Supply the actual approval scope and expected result before inspection.
 
 | Task | Route and upstream method | Review gate |

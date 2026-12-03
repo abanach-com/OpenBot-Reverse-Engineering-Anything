@@ -16,8 +16,8 @@ Admit the input aliases, exact SHA-256 values, source, allowed fields, inspectio
 ## Procedure
 
 1. Ask `rea-security-exposure` to review the builder handoff. Give the builder observable requirements and approved evidence summaries. Preserve original evidence locators in the ledger.
-2. Implement the agreed transitions in an original local UI fixture. Hand the candidate digest and requirements to QA without supplying a verdict.
-3. QA compares independent outcomes to admitted witnesses and records a per-case result. Use `verify_reconstruction` only for supported claims over retained comparison evidence. Assign a witness for each gap and send the results to the Commander.
+2. Implement the agreed transitions in an original local UI fixture. The Commander gives QA the frozen case IDs, expected values, candidate digest, and approved witness locators. Hold the producer's verdict until QA records their own.
+3. QA compares independent outcomes to admitted witnesses and records each case ID, candidate digest, observed value, witness locator, and verdict. Use `verify_reconstruction` only for supported claims over retained comparison evidence. Name the witness needed for each gap and send the results to the Commander.
 
 ## Deliverables
 
@@ -27,8 +27,15 @@ Return the authored fixture, handoff review, requirements-to-witness mapping, an
 
 The values below are synthetic examples. When adapting this task to an approved release, substitute the agreed expected values before inspection.
 
-- Save raises the count from one to two and displays `Saved`. A separate Cancel case leaves one note. Reset after Save returns the fixture to one.
-- QA marks Cancel or Reset unverified when only Save evidence is available. The final claim is limited to the supported cases.
+| Case ID | Expected observation |
+| --- | --- |
+| `notes-save` | Save raises the count from one to two and displays `Saved`. |
+| `notes-cancel` | Cancel leaves the count at one. |
+| `notes-reset` | Reset after Save restores the count to one. |
+
+- With only a matching Save witness, QA records Save as pass and Cancel and Reset as unverified. The Commander signs off only on Save.
+- With a matching-build Cancel witness showing two notes, QA records Cancel as fail. If an observation of two notes comes from a different build, QA records Cancel as unverified and asks for a matching-build witness.
+- When the fixture changes, QA retains the earlier results against the original digest and rechecks the affected cases against the new digest.
 - The builder package contains its own assets and synthetic data. QA traces each verified claim to its frozen evidence.
 
 ## Upstream references

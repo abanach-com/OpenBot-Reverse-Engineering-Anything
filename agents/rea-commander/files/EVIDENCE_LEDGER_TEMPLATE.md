@@ -20,15 +20,17 @@ Use one ledger per assignment. Keep the approved originals and the shareable rep
 
 ## Claims and witnesses
 
-| Claim | Observation | Interpretation | Evidence ID or stable locator | Tool and provider | Coverage | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| `<claim>` | `<observed value>` | `<inference, if any>` | `<locator>` | `<operation>` | `<covered range or missing portion>` | `<pass, fail, or unverified>` |
+| Case ID | Claim and expected value | Input alias | Observation | Interpretation | Evidence ID or stable locator | Tool and provider | Coverage | Independent QA result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `<case>` | `<claim and expected value>` | `<alias from Inputs>` | `<observed value>` | `<inference, if any>` | `<locator>` | `<operation>` | `<covered range or missing portion>` | `<pass, fail, or unverified with reason>` |
+
+Issue the case ID, expected value, input identity, and approved witness references to QA first. Keep each result tied to its input digest. When the input changes, preserve the old result and record a new row for the affected case.
 
 Use content-addressed locators such as digest plus member or node path. For a capture, prefer the retained evidence ID and producer ordinal. Keep original IDs on derived summaries and record how the summary was made. A timeout, clipped result, missing sidecar, or unsupported decoder limits the claim.
 
 ## Unknowns
 
-| Unknown | Claim | Question | Owner | Evidence needed | Next action | Status |
+| Unknown | Case ID | Question | Owner | Evidence needed | Next action | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `<unknown>` | `<claim>` | `<question>` | `<agent key>` | `<specific witness>` | `<bounded read or replacement input>` | `<open or resolved>` |
 

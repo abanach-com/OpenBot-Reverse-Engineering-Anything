@@ -110,14 +110,18 @@ SENSITIVE_PATTERNS = {
     ),
 }
 ASSIGNMENT = re.compile(
-    r'''(?im)(?:^|[{,])[ \t]*(?:export[ \t]+)?["']?'''
+    r'''(?im)(?:^|[{,])[ \t]*(?:-[ \t]+)?(?:export[ \t]+)?["']?'''
     r'''(?:[\w.-]{0,64}?(?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|'''
-    r'''password|passwd|secret|token))["']?\s*[:=]\s*(['"])?([^'"\s,\x60#}\]]+)'''
+    r'''password|passwd|secret|token))["']?[ \t]*[:=][ \t]*'''
+    r'''(?P<value>"(?:\\[^\r\n]|[^"\x5c\r\n])*"|'(?:''|[^'\r\n])*'|'''
+    r'''(?:\$\{\{[^\r\n]*?\}\}|\$\{[A-Za-z_][A-Za-z_0-9]*\}|<[^>\r\n]+>)(?=[\s,#}\]]|$)|'''
+    r'''[^'"\s,\x60#}\]]+)'''
 )
 EMAIL = re.compile(r"(?<![\w@])[\w.%+-]+@((?:[a-z0-9-]+\.)+[a-z]{2,63})\b", re.I)
 REDACTED = re.compile(
-    r"(?:<[^>]*>|\[[^]]*]|\$\{[^}]*}|\$[A-Z][A-Z_0-9]*|"
-    r"\*+|(?:redacted|placeholder|example|dummy|fake|synthetic)(?:[-_].*)?|"
+    r"(?:<[^>]*>|\[[^]]*]|\$\{[A-Z_][A-Z_0-9]*\}|\$[A-Z_][A-Z_0-9]*|"
+    r"\$\{\{[ \t]*(?:secrets|env)\.[A-Z_][A-Z_0-9]*[ \t]*\}\}|"
+    r"\*+|(?:redacted|placeholder|example|dummy|fake|synthetic)(?:[-_][A-Z0-9._-]+)?|"
     r"none|null|true|false)", re.I
 )
 
@@ -363,9 +367,11 @@ def check_sensitive_text(content: str, label: str) -> None:
             line = content.count("\n", 0, match.start()) + 1
             raise ValidationError(f"{label}:{line}: possible {kind}")
     for match in ASSIGNMENT.finditer(content):
-        value = match[2]
-        if not REDACTED.fullmatch(value) and (match[1] or len(value) >= 8):
-            line = content.count("\n", 0, match.start(2)) + 1
+        raw_value = match["value"]
+        quoted = raw_value.startswith(('"', "'"))
+        value = raw_value[1:-1].strip() if quoted else raw_value
+        if value and not REDACTED.fullmatch(value) and (quoted or len(value) >= 8):
+            line = content.count("\n", 0, match.start("value")) + 1
             raise ValidationError(f"{label}:{line}: possible literal credential")
     for match in EMAIL.finditer(content):
         domain = match[1].lower()
@@ -753,7 +759,14 @@ def main() -> None:
             raise ValidationError(f"build allowlist rejected the source: {error}") from None
         extras = {path for path in files if path.startswith("agents/")} - entries.keys()
         require(not extras, "agents/: file lies outside the import archive allowlist")
-        require(all(path in files and files[path].encode("utf-8") == payload for path, payload in entries.items()),
+        workspace_tasks = {
+            f"agents/{LEAD}/files/{path}": content
+            for path, content in files.items() if path.startswith("tasks/TASK-")
+        }
+        require(workspace_tasks.keys() <= entries.keys(), "Commander workspace is missing task templates")
+        archive_sources = {**files, **workspace_tasks}
+        require(all(path in archive_sources and archive_sources[path].encode("utf-8") == payload
+                    for path, payload in entries.items()),
                 "source changed during validation; rerun the check")
         link_count = check_links(files, directories, set(entries))
         digest = check_archive(args.archive, entries) if args.archive is not None else None

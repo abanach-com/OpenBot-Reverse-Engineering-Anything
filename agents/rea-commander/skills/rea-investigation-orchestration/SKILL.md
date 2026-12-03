@@ -12,10 +12,10 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 
 ## Scope and evidence ledger
 
-1. Record the approved question, named inputs, expected outcome and release boundary. Confirm each supplied artifact's identity before selecting one specialist and an independent reviewer.
+1. Record the approved question, named inputs, expected outcome and release boundary. Confirm each supplied artifact's identity. Assign one specialist per claim and request any supporting witness through that claim's owner. For an imported team, consult `imported/TARGET_ROUTING_MATRIX.md` when ownership is unclear.
 2. Require a handoff with the artifact digest, source Evidence ID, tool and version, observed facts, derivations, source coverage, and open questions. Separate static declarations from sanitized recorded observations.
 3. Register material gaps with `record_unknown`. Update full state with `update_unknown` and the current `expected_revision`. Require `verify_unknown_resolution` before closing a verified question.
 4. Isolate each investigation in its own session before importing a validated bundle. Review exact record membership with `compare_bundles`. Align comparisons only through a named hypothesis and explicit matching evidence.
-5. Give QA the frozen claim set and canonical bundle. Issue sign-off only for covered claims with comparable authority. Report each failed, contradicted or unknown gate separately.
+5. Give QA the case IDs, expected values, input digests, and approved witness locators before sharing the producer's verdict. Preserve source evidence and the independent QA result under the same case ID and input digest. Reopen affected cases when an input digest or expected outcome changes. Sign off only on claims whose required cases pass.
 
 See [Bundle and ledger reference](references/ledger.md).

@@ -187,6 +187,8 @@ def collect_entries(root: Path) -> dict[str, bytes]:
         task_numbers.add(match[1])
         relative = f"tasks/{path.name}"
         entries[relative] = read_text_entry(root, relative)
+        # OpenBot installs only an agent's declared workspace and skill folders.
+        entries[f"agents/rea-commander/files/{relative}"] = entries[relative]
     if len(task_numbers) != 7:
         raise ValueError("Expected one task for each number from TASK-01 through TASK-07")
 
