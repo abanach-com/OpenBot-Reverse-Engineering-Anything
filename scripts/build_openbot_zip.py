@@ -33,7 +33,7 @@ WORKSPACE_FILES = {
     ),
     "rea-security-exposure": ("EXPOSURE_AND_CLEANROOM_GATES.md",),
     "rea-component-inventory": ("compare_components.py", "baseline.cdx.json", "candidate.cdx.json"),
-    "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md",),
+    "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md", "notes.html", "check_notes_ui.py"),
     "rea-qa-verifier": ("VERIFICATION_GATES.md",),
 }
 SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?")

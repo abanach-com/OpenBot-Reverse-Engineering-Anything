@@ -19,6 +19,7 @@ Admit the input aliases, exact SHA-256 values, source, allowed fields, inspectio
 2. Author local web and desktop UI fixtures with original presentation and local synthetic state. Implement the agreed transitions and a deterministic reset. Exercise only the authored UI controls under the fixture's test harness.
 3. For the web variant, export the self-authored fixture's synthetic HAR to a new directory and inspect the generated AgentEnv manifest and task. For the Linux desktop variant, the Environment Builder follows `imported/AGENTENV_CONSTRUCTION_PLAYBOOK.md` in its own workspace to capture the original Notes fixture and export its measured task on a supported build host.
 4. Package the authored assets, state/reset instructions, and tests. Report the format, digest, and observed test result separately for each platform. If a build host is unavailable, name the unverified export and preserve the original fixture for a later run.
+5. For the bundled web sample, Linden runs `python -B check_notes_ui.py` beside `notes.html` in the imported workspace with Playwright and its Chromium shell prepared. Themis verifies both file digests and repeats the check on a fresh context using the agreed expectations. The environment skill's fixture coverage reference includes setup and the state table.
 
 ## Deliverables
 
@@ -30,6 +31,7 @@ The values below are synthetic examples. When adapting this task to an approved 
 
 - Each fixture opens with a count of one synthetic note. Save raises the visible count to two and displays `Saved`.
 - Reset restores the count of one, including on a second run.
+- In the web sample, Save exposes the text `Saved` under the status role. The hidden-status control keeps the message visible but removes it from the accessibility tree. Both variants complete two Save/Reset cycles with zero page requests.
 - QA can recheck both fixtures using local synthetic state without external services or raw recorded traffic.
 
 ## Upstream references

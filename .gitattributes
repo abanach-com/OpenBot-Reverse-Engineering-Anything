@@ -2,6 +2,7 @@
 # https://github.com/nightly-labs/openbot
 *.md text eol=lf
 agents/*/files/*.py text eol=lf
+agents/*/files/*.html text eol=lf
 agents/*/files/*.json text eol=lf
 LICENSE text eol=lf
 openbot-import.json text eol=lf

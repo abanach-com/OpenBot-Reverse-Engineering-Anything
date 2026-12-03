@@ -96,6 +96,31 @@ rea environment-build ./notes-fixture.har ./notes-fixture-env --name notes-fixtu
 
 Expect `coverage.reads.state` to be `1` and both `coverage.writes.served` and `coverage.writes.withheld` to be empty. The capture contains one Notes list response with a note titled `Example` and contains no write attempts. Mark visible count, Save and reset as unverified until the original UI fixture supplies those observations. If the preview succeeds, run the export command above and check the emitted files against the report before handing the result to QA. Record the REA version, input digest, coverage and bundle-file check.
 
+## Check the Notes web interface
+
+The team ZIP installs `notes.html` and `check_notes_ui.py` together in Linden's `imported/` directory. When installing the skill alone, take both files from `agents/rea-environment-builder/files/` at the same team tag. Give Themis their SHA-256 digests and the expected states below before sharing your results.
+
+| Action | Visible result | Accessibility check |
+| --- | --- | --- |
+| Open | One item named Example and a count of 1 note | Save and Reset are available by button role and name |
+| Save | Example, Note 2, a count of 2 notes and the text Saved | The main region matches the ARIA snapshot `- status: Saved` |
+| Reset | Only Example remains, the count is 1 note and Saved clears | Save can be exercised again from the restored state |
+
+Use Python with Playwright 1.59.0 and its matching Chromium headless shell. Prepare them in a dedicated environment before the offline run. Linux also requires the Chromium system libraries. [Playwright Python release](https://github.com/microsoft/playwright-python/releases/tag/v1.59.0) · [Browser installation](https://playwright.dev/python/docs/browsers#chromium-headless-shell).
+
+```sh
+python -m pip install playwright==1.59.0
+python -m playwright install --only-shell chromium
+```
+
+In the directory containing the two reviewed files, run the bundled check. The test loads the authored HTML in memory in an offline browser context. It requires zero page requests.
+
+```sh
+python -B check_notes_ui.py
+```
+
+Expect two passing tests, each exercising Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+
 Sources. [export_environment_bundle schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/environmentToolContracts.ts#L11), [compare_web_screenshots schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/browserToolContracts.ts#L350), and [REA AgentEnv documentation](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/agent-environments.md).
 
 [OpenBot agent import documentation](https://github.com/nightly-labs/openbot/blob/main/docs/architecture/agents.md#agent-import).

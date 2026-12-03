@@ -26,6 +26,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a v1.3.0 team.** Merge Sable's and Themis's new skill files with the installed skills, and update the TASK-05 template in Orion's `imported/tasks/`. The [offline provenance exercise](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/references/offline-provenance.md) verifies a public release file against the expected signer workflow and source commit.
 
+**Updating a v1.4.0 team.** Copy `notes.html` and `check_notes_ui.py` from Linden's workspace in the ZIP to Linden's `imported/` directory. Merge the Linden and Themis skill updates and Orion's TASK-06 template with the installed copies. The [Notes web interface check](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#check-the-notes-web-interface) tests the visible Save confirmation and its status in the browser accessibility tree.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

@@ -19,4 +19,4 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 
 Use the [synthetic Notes preflight](references/fixture-coverage.md#synthetic-notes-preflight) to check the local REA build and coverage report before accepting an operator's recording. Report the bundle build, the operations covered by the capture and the UI acceptance cases as separate results.
 
-See [Fixture and AgentEnv coverage reference](references/fixture-coverage.md).
+For TASK-06, run the [Notes web interface check](references/fixture-coverage.md#check-the-notes-web-interface) on the bundled sample. Give QA the fixture and test digests plus the expected visible and accessible states for Save and Reset.

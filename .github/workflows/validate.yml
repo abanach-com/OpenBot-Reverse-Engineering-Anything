@@ -13,7 +13,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -31,6 +31,17 @@ jobs:
         run: python scripts/build_openbot_zip.py
       - name: Verify the generated ZIP against source
         run: python scripts/validate_team.py --archive dist/OpenBot-Reverse-Engineering-Anything.zip
+      - name: Prepare the Notes web test environment
+        run: |
+          python -m pip install playwright==1.59.0
+          python -m playwright install --with-deps --only-shell chromium
+      - name: Test the packaged Notes UI and hidden-status control offline
+        run: |
+          fixture_dir="$RUNNER_TEMP/notes-ui"
+          unzip -j dist/OpenBot-Reverse-Engineering-Anything.zip \
+            agents/rea-environment-builder/files/notes.html \
+            agents/rea-environment-builder/files/check_notes_ui.py -d "$fixture_dir"
+          python -B "$fixture_dir/check_notes_ui.py"
       - name: Prepare verified import artifact
         if: github.event_name != 'pull_request'
         shell: bash
