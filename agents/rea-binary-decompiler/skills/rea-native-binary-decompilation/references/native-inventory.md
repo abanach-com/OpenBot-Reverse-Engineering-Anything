@@ -55,3 +55,7 @@ For a configured static provider, `binary_session` reports the selected binding,
 Sources. [inspect_elf_dependencies schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/native/binaryDiagnosticsToolContracts.ts#L383), [inspect_devicetree schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/native/binaryDiagnosticsToolContracts.ts#L136), [inspect_firmware_regions schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/firmware/firmwareToolContracts.ts#L16), [binary_session schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/sessionToolContracts.ts#L121), and [REA Ghidra provider](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/providers/ghidra-provider.md).
 
 [OpenBot agent import documentation](https://github.com/nightly-labs/openbot/blob/main/docs/architecture/agents.md#agent-import).
+
+## Independent ELF header check
+
+For a known example, use the [upstream pyelftools sample](https://github.com/eliben/pyelftools/blob/52ce435186022bd6b32012a998931fe86c985ec8/examples/sample_exe64.elf). The tested artifact has SHA-256 `ed962e720936a34f50c4a1ecbcd57c1eaea59917c99bd01abb2c2ece0369d3d1`. REA and pyelftools 0.33 both identified a 64-bit, little-endian x86-64 executable. On relocatable object files the header reader can still report the platform, while REA’s dynamic dependency reader requires a loadable image.

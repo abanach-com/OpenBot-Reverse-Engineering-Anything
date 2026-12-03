@@ -19,4 +19,6 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 
 For Orion’s TASK-05 sample, use the baseline on the left and the candidate on the right. Report member changes by logical path and the outer ZIP separately. Confirm the unchanged control file by looking up its content identity in each full inventory.
 
+For installed npm packages in a supplied ZIP, follow [the Syft and CycloneDX workflow](references/npm-catalog.md). Pass the original catalog and its local receipt to Mira.
+
 See [Package inventory reference](references/package-inventory.md).

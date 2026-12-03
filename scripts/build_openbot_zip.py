@@ -23,8 +23,8 @@ DOCS = (
 )
 WORKSPACE_FILES = {
     "rea-commander": ("EVIDENCE_LEDGER_TEMPLATE.md", "TARGET_ROUTING_MATRIX.md", "make_release_pair.py"),
-    "rea-binary-decompiler": ("NATIVE_PROVIDER_CHECKLIST.md",),
-    "rea-static-artifacts": ("ARTIFACT_ROUTING_GUIDE.md",),
+    "rea-binary-decompiler": ("NATIVE_PROVIDER_CHECKLIST.md", "read_elf_header.py"),
+    "rea-static-artifacts": ("ARTIFACT_ROUTING_GUIDE.md", "catalog_npm_release.py"),
     "rea-web-electron": ("ELECTRON_WEB_CHECKLIST.md",),
     "rea-dynamic-runtime": ("RUNTIME_SAFETY_RUNBOOK.md",),
     "rea-network-protocol": ("CAPTURE_FORENSICS_GUIDE.md",),

@@ -18,3 +18,5 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 4. Use a configured static provider only when metadata alone cannot answer a benign question about the team's own code. Verify provider selection and close the analysis target after preserving reviewed Evidence.
 
 See [Native inventory reference](references/native-inventory.md).
+
+For a second reading of the platform header, give Themis the admitted ELF and the same release digest. From Flint’s imported workspace the operator can run `python imported/read_elf_header.py release.elf --sha256 EXPECTED_SHA256` using [pyelftools 0.33](https://github.com/eliben/pyelftools/tree/v0.33). The helper returns the declared machine, object type, bit width and byte order. It reads the header without loading the target. A digest mismatch or an unreadable header leaves the platform check open.

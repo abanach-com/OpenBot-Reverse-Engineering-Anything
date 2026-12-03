@@ -44,6 +44,8 @@ Sable records one packaging verdict per row. Themis checks both input hashes and
 
 If the scope includes a software bill of materials, ask Mira for a separate declaration review. In this example Mira’s workspace includes `baseline.cdx.json` and `candidate.cdx.json`, already bound to the generated ZIPs. Give her both archive digests. Expect `sample-renderer` to move from 1.0 to 1.1 and from MIT to Apache-2.0. The candidate adds `sample-formatter` with its license unspecified. Themis can verify the exact rows independently. Sable records any decision that requires the missing declaration as pending.
 
+If a supplied ZIP contains installed npm packages but no inventory, Aster can run the packaged npm catalog helper. Give Mira its original CycloneDX document, its receipt and the observed ZIP digest for each release. Themis can rerun the schema check and independently compare the named package rows. This optional route needs Syft and CycloneDX CLI on the operator's host.
+
 ### Review a supplied release
 
 1. Freeze applicable checks and artifact identities. For the selected PE fixture, use `inspect_pe_certificates` and `inspect_binary_hardening` for signing table and requested hardening metadata. For an admitted Electron executable, optionally read explicitly required fuse metadata with `inspect_electron_fuses`.

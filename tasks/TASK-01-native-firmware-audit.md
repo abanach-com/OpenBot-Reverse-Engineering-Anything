@@ -22,6 +22,8 @@ Admit the input aliases, exact SHA-256 values, source, allowed fields, inspectio
 
 ## Deliverables
 
+For an ELF platform claim, Flint can cross-check the header using the optional pyelftools helper in his workspace. Give Themis the release digest and the expected machine, bit width and byte order. Record any disagreement with REA before deciding compatibility.
+
 Return a native dependency inventory, a bounded firmware metadata table, and claim-level compatibility results. Include a separate unknown for any missing required witness.
 
 ## Acceptance cases

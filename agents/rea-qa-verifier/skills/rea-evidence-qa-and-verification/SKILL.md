@@ -20,3 +20,5 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 For the TASK-05 package sample, verify each member case against both ZIP identities. Compare the baseline parent with itself as a control and expect an empty change list. A passing control alone covers neither the candidate nor its packaging rules.
 
 See [Comparison and verification reference](references/verification.md).
+
+For an npm catalog, the operator can independently run `cyclonedx validate --input-file components.cdx.json --input-format json --input-version v1_6 --fail-on-errors`. Check the package fields and both digests separately. For an ELF platform claim, compare Flint's pyelftools header fields against the same artifact's REA metadata. Document which fields both readers actually expose. [CycloneDX CLI](https://github.com/CycloneDX/cyclonedx-cli/tree/v0.33.1) · [pyelftools](https://github.com/eliben/pyelftools/tree/v0.33).

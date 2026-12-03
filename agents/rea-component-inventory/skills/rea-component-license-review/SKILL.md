@@ -7,7 +7,7 @@ description: Compare declared component versions and licenses across two supplie
 
 Use this skill in [OpenBot](https://github.com/nightly-labs/openbot) when the release question names a dependency, a version, or a license declaration. A software bill of materials (SBOM) lists components the producer reports. [CycloneDX 1.6 JSON reference](https://cyclonedx.org/docs/1.6/json/).
 
-1. Get both approved SBOMs and the independently observed SHA-256 of each release from Orion or Aster. Check the SHA-256 in each document's `metadata.component.hashes` against its release. On a missing or conflicting binding, request a matching document.
+1. Get both approved SBOMs and the independently observed SHA-256 of each release from Orion or Aster. Check each declared subject SHA-256 against its release. If a local Syft catalog omits the subject hash, accept a receipt only from Aster's trusted catalog run. Match both the ZIP and document digests. Any conflicting subject hash blocks the comparison.
 2. Compare the top-level `components` arrays. Match by type, group and name within the agreed product line. Repeated matches are ambiguous. A missing array means there is no inventory for this check. Compare additions and removals only within the listed rows.
 3. Keep the original version and license declarations, including the distinction between an ID, a name and a full expression. Preserve the acknowledgement field if present. A missing license is unknown. A document can report a component without establishing that its bytes were shipped.
 4. Return each claim with both document digests, the release identities, JSON Pointers and coverage. Sable decides whether the change meets the supplied release policy. Ask Themis to check the source rows independently.

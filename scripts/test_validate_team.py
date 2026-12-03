@@ -99,6 +99,33 @@ class ComponentReviewTests(unittest.TestCase):
         self.assertEqual(compare({key: [known]}, {key: [known, missing]})[0]["membership"], "ambiguous")
         self.assertEqual(compare({key: [known]}, {})[0]["membership"], "removed")
 
+    def test_receipt_binds_both_inputs_and_cannot_override_a_conflict(self):
+        inventory = runpy.run_path(str(self.workspace / "compare_components.py"))["inventory"]
+        source = json.loads((self.workspace / "baseline.cdx.json").read_bytes())
+        release = source["metadata"]["component"].pop("hashes")[0]["content"]
+        with TemporaryDirectory() as directory:
+            doc = Path(directory) / "components.cdx.json"
+            proof = Path(directory) / "receipt.json"
+            doc.write_text(json.dumps(source), encoding="utf-8")
+            receipt = {"format": "openbot-rea-syft-receipt", "version": 1,
+                       "cataloger": "javascript-package-cataloger", "release_sha256": release,
+                       "document_sha256": sha256(doc.read_bytes()).hexdigest()}
+            proof.write_text(json.dumps(receipt), encoding="utf-8")
+            self.assertEqual(inventory(doc, release, proof)[0]["binding"], "catalog receipt")
+            with self.assertRaisesRegex(ValueError, "missing or does not match"):
+                inventory(doc, release)
+            with self.assertRaisesRegex(ValueError, "receipt does not match"):
+                inventory(doc, "0" * 64, proof)
+            doc.write_bytes(doc.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "receipt does not match"):
+                inventory(doc, release, proof)
+            source["metadata"]["component"]["hashes"] = [{"alg": "SHA-256", "content": "0" * 64}]
+            doc.write_text(json.dumps(source), encoding="utf-8")
+            receipt["document_sha256"] = sha256(doc.read_bytes()).hexdigest()
+            proof.write_text(json.dumps(receipt), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "does not match the document"):
+                inventory(doc, release, proof)
+
 
 class ArchiveTests(unittest.TestCase):
     def test_imported_task05_generator_produces_the_documented_pair(self):

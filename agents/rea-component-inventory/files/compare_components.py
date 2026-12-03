@@ -39,7 +39,22 @@ def licenses(component):
     return sorted(values, key=lambda item: json.dumps(item, sort_keys=True))
 
 
-def inventory(path, release_hash):
+def check_receipt(path, identity):
+    with path.open("rb") as stream:
+        raw = stream.read(4097)
+    if len(raw) > 4096:
+        raise ValueError("invalid catalog receipt")
+    receipt = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
+    if not isinstance(receipt, dict) or (
+        receipt.get("format") != "openbot-rea-syft-receipt" or type(receipt.get("version")) is not int
+        or receipt["version"] != 1 or receipt.get("cataloger") != "javascript-package-cataloger"
+    ):
+        raise ValueError("invalid catalog receipt")
+    if any(receipt.get(key) != value for key, value in identity.items()):
+        raise ValueError("receipt does not match the release and document SHA-256")
+
+
+def inventory(path, release_hash, receipt=None):
     if not re.fullmatch(r"[a-fA-F0-9]{64}", release_hash):
         raise ValueError("expected a SHA-256 release digest")
     with path.open("rb") as stream:
@@ -51,8 +66,12 @@ def inventory(path, release_hash):
         raise ValueError("expected a CycloneDX 1.6 JSON document")
     hashes = doc.get("metadata", {}).get("component", {}).get("hashes", [])
     declared = {item["content"].lower() for item in hashes if item.get("alg") == "SHA-256"}
-    if declared != {release_hash.lower()}:
+    identity = {"release_sha256": release_hash.lower(), "document_sha256": hashlib.sha256(raw).hexdigest()}
+    if (declared or receipt is None) and declared != {identity["release_sha256"]}:
         raise ValueError("release SHA-256 is missing or does not match the document")
+    if receipt is not None:
+        check_receipt(receipt, identity)
+        identity["binding"] = "subject hash and catalog receipt" if declared else "catalog receipt"
     if not isinstance(doc.get("components"), list):
         raise ValueError("top-level component list is missing or invalid")
     rows = {}
@@ -66,7 +85,6 @@ def inventory(path, release_hash):
             "version": version if isinstance(version, str) and version.strip() else None,
             "licenses": licenses(item),
         })
-    identity = {"release_sha256": release_hash.lower(), "document_sha256": hashlib.sha256(raw).hexdigest()}
     return identity, rows
 
 
@@ -99,12 +117,15 @@ def main():
     for side in ("baseline", "candidate"):
         parser.add_argument(side, type=Path)
         parser.add_argument(f"--{side}-sha256", required=True)
+        parser.add_argument(f"--{side}-receipt", type=Path, help="trusted receipt from Aster's local catalog run")
     args = parser.parse_args()
     inventories = {}
     report = {"scope": "top-level component declarations"}
     for side in ("baseline", "candidate"):
         try:
-            report[side], inventories[side] = inventory(getattr(args, side), getattr(args, side + "_sha256"))
+            report[side], inventories[side] = inventory(
+                getattr(args, side), getattr(args, side + "_sha256"), getattr(args, side + "_receipt")
+            )
         except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
             message = str(error) if type(error) is ValueError else "unreadable or invalid SBOM"
             parser.exit(2, f"{side}: {message}\n")
