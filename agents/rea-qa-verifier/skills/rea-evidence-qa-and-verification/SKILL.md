@@ -19,6 +19,8 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 
 For the TASK-05 package sample, verify each member case against both ZIP identities. Compare the baseline parent with itself as a control and expect an empty change list. A passing control alone covers neither the candidate nor its packaging rules.
 
+For a TASK-05 wheel, obtain the approved original filename, SHA-256 and target Python version. Independently read the single top-level `.dist-info/METADATA` member and compare its Name and Version against the directory and filename using PyPA normalization. Check the target against `Requires-Python` before reading Aster's report. Carry a missing declaration as unknown. Record runtime and platform compatibility only when separately tested. [Wheel metadata](https://packaging.python.org/en/latest/specifications/binary-distribution-format/).
+
 See [Comparison and verification reference](references/verification.md).
 
 For TASK-06, take Linden's reviewed `notes.html` and `check_notes_ui.py` from the same package and verify both digests. Before reading Linden's results, record the expected count and status for Save and Reset. Run the check in your own offline browser context. Confirm that hiding the status keeps Saved visible while the accessibility snapshot rejects the changed fixture. Record the web UI result separately from AgentEnv export coverage. [Playwright ARIA snapshots](https://playwright.dev/python/docs/aria-snapshots).

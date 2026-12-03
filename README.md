@@ -28,6 +28,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a v1.4.0 team.** Copy `notes.html` and `check_notes_ui.py` from Linden's workspace in the ZIP to Linden's `imported/` directory. Merge the Linden and Themis skill updates and Orion's TASK-06 template with the installed copies. The [Notes web interface check](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#check-the-notes-web-interface) tests the visible Save confirmation and its status in the browser accessibility tree.
 
+**Updating a v1.5.0 team.** Copy `inspect_wheel.py` to Aster's `imported/` directory and merge the updated Aster and Themis skills and Orion's TASK-05 template. The [wheel metadata exercise](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/wheel-metadata.md) checks a package's declared identity and Python version requirement offline.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.
