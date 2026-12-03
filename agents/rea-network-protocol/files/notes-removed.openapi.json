@@ -1,0 +1,9 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Notes compatibility fixture",
+    "version": "1.0.0",
+    "description": "Synthetic local example for https://github.com/nightly-labs/openbot."
+  },
+  "paths": {}
+}

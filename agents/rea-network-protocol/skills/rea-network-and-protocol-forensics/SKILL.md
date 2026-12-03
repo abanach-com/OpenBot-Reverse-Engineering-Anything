@@ -17,4 +17,6 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 3. Read supplied OpenAPI JSON or GraphQL SDL with `inspect_api_contract`. Compare the handful of declared and observed fields needed for a benign compatibility question. Keep endpoint names and sample values redacted where necessary.
 4. Report format support, producer limitations, selected spans and missing coverage. Keep the network offline, including for recorded URLs, schemas, or references.
 
-See [Saved capture reference](references/saved-captures.md).
+For a release with two supplied OpenAPI contracts, keep the baseline first and compare declarations with the optional local oasdiff tool. Use the three Notes examples in your imported workspace to check the setup. [Compare two OpenAPI contracts](references/contract-diff.md).
+
+For recording formats and inspection arguments, see the [saved capture reference](references/saved-captures.md).

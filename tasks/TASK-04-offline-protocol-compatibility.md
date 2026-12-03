@@ -23,6 +23,10 @@ Admit the input aliases, exact SHA-256 values, source, allowed fields, inspectio
 
 Return a capture format and provenance summary, a bounded observed-versus-declared table, and an unknown for each missing required witness.
 
+## Optional two-release contract check
+
+For a question about declared API changes, Delta can work from two approved, self-contained local OpenAPI contracts and their digests. Run the contract-diff exercise in Delta's skill with the three supplied Notes documents in Delta's imported workspace. Compare the earlier document against each candidate. The removal should report one breaking change for `GET /notes`. The addition and the identical-input control should each return an empty list. Record the tool version, input order, digests, exit status and finding ID. Themis independently checks the affected declaration and repeats the control. A recording is needed only for a claim about observed behavior. [oasdiff release](https://github.com/oasdiff/oasdiff/releases/tag/v1.41.0).
+
 ## Acceptance cases
 
 The values below are synthetic examples. When adapting this task to an approved release, substitute the agreed expected values before inspection.

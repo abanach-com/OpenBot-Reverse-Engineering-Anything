@@ -27,7 +27,10 @@ WORKSPACE_FILES = {
     "rea-static-artifacts": ("ARTIFACT_ROUTING_GUIDE.md", "catalog_npm_release.py"),
     "rea-web-electron": ("ELECTRON_WEB_CHECKLIST.md",),
     "rea-dynamic-runtime": ("RUNTIME_SAFETY_RUNBOOK.md",),
-    "rea-network-protocol": ("CAPTURE_FORENSICS_GUIDE.md",),
+    "rea-network-protocol": (
+        "CAPTURE_FORENSICS_GUIDE.md", "notes-baseline.openapi.json",
+        "notes-removed.openapi.json", "notes-added.openapi.json",
+    ),
     "rea-security-exposure": ("EXPOSURE_AND_CLEANROOM_GATES.md",),
     "rea-component-inventory": ("compare_components.py", "baseline.cdx.json", "candidate.cdx.json"),
     "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md",),

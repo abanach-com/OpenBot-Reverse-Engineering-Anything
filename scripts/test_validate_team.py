@@ -128,6 +128,23 @@ class ComponentReviewTests(unittest.TestCase):
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_import_contains_the_three_task04_contracts(self):
+        entries = collect_entries(ROOT)
+        manifest = json.loads(entries[MANIFEST_PATH])
+        delta = next(agent for agent in manifest["agents"] if agent["key"] == "rea-network-protocol")
+        paths = {}
+        for variant in ("baseline", "removed", "added"):
+            document = json.loads(entries[f"{delta['files']}/notes-{variant}.openapi.json"])
+            self.assertEqual(document["openapi"], "3.0.3")
+            self.assertNotIn('"$ref"', json.dumps(document))
+            paths[variant] = document["paths"]
+        self.assertEqual(set(paths["baseline"]), {"/notes"})
+        self.assertEqual(set(paths["baseline"]["/notes"]), {"get"})
+        self.assertEqual(paths["removed"], {})
+        self.assertEqual(set(paths["added"]), {"/notes", "/labels"})
+        self.assertEqual(paths["added"]["/notes"], paths["baseline"]["/notes"])
+        self.assertEqual(set(paths["added"]["/labels"]), {"get"})
+
     def test_imported_task05_generator_produces_the_documented_pair(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

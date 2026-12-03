@@ -22,6 +22,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a v1.1.0 team.** Reuse the ten profiles. In the new ZIP, compare the workspace files and skill folders for Flint, Aster, Mira and Themis with their installed copies. Merge the changes, including Flint’s ELF reader, Aster’s npm catalog helper and Mira’s updated comparison helper. Update Orion’s TASK-01 and TASK-05 templates. The [npm catalog walkthrough](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/npm-catalog.md) lists the optional tools and shows the handoff.
 
+**Updating a v1.2.0 team.** Merge the Delta and Themis skill folders from the new ZIP with their installed copies. Copy Delta's three `notes-*.openapi.json` files to Delta's `imported/` directory and the updated TASK-04 template to Orion's `imported/tasks/` directory. The [contract comparison exercise](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/references/contract-diff.md) includes a removed operation, an added operation and an identical-input control.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

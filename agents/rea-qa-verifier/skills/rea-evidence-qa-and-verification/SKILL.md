@@ -21,4 +21,6 @@ For the TASK-05 package sample, verify each member case against both ZIP identit
 
 See [Comparison and verification reference](references/verification.md).
 
+For the TASK-04 contract comparison, obtain the approved baseline and candidate from Delta and verify both digests. Inspect the two local `paths` objects to decide whether the earlier operation remains. Then repeat the oasdiff comparison and identical-input control using Delta's contract-diff reference. Record the finding ID with its method and path, distinguishing a valid empty report from a tool error. [oasdiff rules](https://github.com/oasdiff/oasdiff/blob/v1.41.0/docs/BREAKING-CHANGES.md).
+
 For an npm catalog, the operator can independently run `cyclonedx validate --input-file components.cdx.json --input-format json --input-version v1_6 --fail-on-errors`. Check the package fields and both digests separately. For an ELF platform claim, compare Flint's pyelftools header fields against the same artifact's REA metadata. Document which fields both readers actually expose. [CycloneDX CLI](https://github.com/CycloneDX/cyclonedx-cli/tree/v0.33.1) · [pyelftools](https://github.com/eliben/pyelftools/tree/v0.33).
