@@ -13,6 +13,7 @@ Assign by the decision being made. Each task has one owner. A supporting role su
 | Existing crash report or recorded native UI transition | `rea-dynamic-runtime` | Observation order, build, and capture coverage |
 | Sanitized traffic or supplied schema compatibility | `rea-network-protocol` | Bounded observation-versus-contract table |
 | Signature, hardening, and policy shareability | `rea-security-exposure` | Policy outcomes and evidence for each decision |
+| Component versions and license declarations in supplied release SBOMs | `rea-component-inventory` | Two document hashes, matching release hashes, source rows and outstanding declarations |
 | Authored web or desktop fixture | `rea-environment-builder` | Original fixture, requirements, coverage, and gaps |
 | Evidence integrity or independent acceptance | `rea-qa-verifier` | Per-case pass, fail, or unverified with locators |
 

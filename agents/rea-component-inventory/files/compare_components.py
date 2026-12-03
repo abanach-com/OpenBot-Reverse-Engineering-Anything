@@ -1,0 +1,116 @@
+"""Compare top-level CycloneDX 1.6 declarations for https://github.com/nightly-labs/openbot."""
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+
+def unique_fields(pairs):
+    record = {}
+    for key, value in pairs:
+        if key in record:
+            raise ValueError("duplicate JSON field")
+        record[key] = value
+    return record
+
+
+def licenses(component):
+    entries = component.get("licenses")
+    if not isinstance(entries, list) or not entries:
+        return None
+    values = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            return None
+        if "expression" in entry and len(entries) == 1 and "license" not in entry:
+            record, field = entry, "expression"
+        else:
+            record = entry.get("license")
+            if not isinstance(record, dict) or "expression" in entry or ("id" in record) == ("name" in record):
+                return None
+            field = "id" if "id" in record else "name"
+        value = record.get(field)
+        acknowledgement = record.get("acknowledgement")
+        if not isinstance(value, str) or not value.strip() or acknowledgement not in (None, "declared", "concluded"):
+            return None
+        values.append({field: value, "acknowledgement": acknowledgement})
+    return sorted(values, key=lambda item: json.dumps(item, sort_keys=True))
+
+
+def inventory(path, release_hash):
+    if not re.fullmatch(r"[a-fA-F0-9]{64}", release_hash):
+        raise ValueError("expected a SHA-256 release digest")
+    with path.open("rb") as stream:
+        raw = stream.read(5 * 1024 * 1024 + 1)
+    if len(raw) > 5 * 1024 * 1024:
+        raise ValueError("SBOM exceeds the helper's 5 MiB limit")
+    doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
+    if not isinstance(doc, dict) or (doc.get("bomFormat"), doc.get("specVersion")) != ("CycloneDX", "1.6"):
+        raise ValueError("expected a CycloneDX 1.6 JSON document")
+    hashes = doc.get("metadata", {}).get("component", {}).get("hashes", [])
+    declared = {item["content"].lower() for item in hashes if item.get("alg") == "SHA-256"}
+    if declared != {release_hash.lower()}:
+        raise ValueError("release SHA-256 is missing or does not match the document")
+    if not isinstance(doc.get("components"), list):
+        raise ValueError("top-level component list is missing or invalid")
+    rows = {}
+    for index, item in enumerate(doc["components"]):
+        key = (item.get("type"), item.get("group", ""), item.get("name"))
+        if not all(isinstance(part, str) for part in key) or not key[0].strip() or not key[2].strip():
+            raise ValueError(f"invalid component identity at /components/{index}")
+        version = item.get("version")
+        rows.setdefault(key, []).append({
+            "pointer": f"/components/{index}",
+            "version": version if isinstance(version, str) and version.strip() else None,
+            "licenses": licenses(item),
+        })
+    identity = {"release_sha256": release_hash.lower(), "document_sha256": hashlib.sha256(raw).hexdigest()}
+    return identity, rows
+
+
+def compare(left, right):
+    result = []
+    for key in sorted(left.keys() | right.keys()):
+        before, after = left.get(key, []), right.get(key, [])
+        row = dict(zip(("type", "group", "name"), key))
+        row.update(baseline=before, candidate=after)
+        if len(before) > 1 or len(after) > 1:
+            row["membership"] = "ambiguous"
+        elif not before:
+            row["membership"] = "added"
+        elif not after:
+            row["membership"] = "removed"
+        else:
+            row["membership"] = "matched"
+            for field in ("version", "licenses"):
+                old, new = before[0][field], after[0][field]
+                if old is None or new is None:
+                    row[field] = "unknown"
+                else:
+                    row[field] = "unchanged" if old == new else "changed"
+        result.append(row)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for side in ("baseline", "candidate"):
+        parser.add_argument(side, type=Path)
+        parser.add_argument(f"--{side}-sha256", required=True)
+    args = parser.parse_args()
+    inventories = {}
+    report = {"scope": "top-level component declarations"}
+    for side in ("baseline", "candidate"):
+        try:
+            report[side], inventories[side] = inventory(getattr(args, side), getattr(args, side + "_sha256"))
+        except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
+            message = str(error) if type(error) is ValueError else "unreadable or invalid SBOM"
+            parser.exit(2, f"{side}: {message}\n")
+    report["components"] = compare(inventories["baseline"], inventories["candidate"])
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

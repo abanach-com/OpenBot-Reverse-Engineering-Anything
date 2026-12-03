@@ -4,12 +4,13 @@ The REA Division is a production OpenBot multi-agent team built specifically for
 
 ## Coordination
 
-The [team manifest](../openbot-import.json) defines nine agents and one shared channel, `openbot-rea-division`. `rea-commander` leads the channel. The **Reverse Engineering (REA)** sidebar section is configured through the [bootstrap prompt](../BOOTSTRAP.md) or by arranging imported agents in the sidebar. Each agent has one skill and a workspace charter copied into `imported/AGENTS.md`. [Pinned OpenBot import implementation](https://github.com/nightly-labs/openbot/blob/49b88b1d7158360cf6e02edbf919bfaedc80d19e/src/main/agent-import-service.ts).
+The [team manifest](../openbot-import.json) defines ten agents and one shared channel, `openbot-rea-division`. `rea-commander` leads the channel. The **Reverse Engineering (REA)** sidebar section is configured through the [bootstrap prompt](../BOOTSTRAP.md) or by arranging imported agents in the sidebar. Each agent has one skill and a workspace charter copied into `imported/AGENTS.md`. [Pinned OpenBot import implementation](https://github.com/nightly-labs/openbot/blob/49b88b1d7158360cf6e02edbf919bfaedc80d19e/src/main/agent-import-service.ts).
 
 | Handoff | What the receiver needs |
 | --- | --- |
 | Requester → Commander | Authorized purpose, input aliases and source, SHA-256 digests, permitted operations, output destination, and expected result |
 | Commander → Specialist | Task and scope, platform and build, admitted inputs, limits, and acceptance cases |
+| Aster → Mira → Sable | Aster supplies observed archive digests. Mira compares the two matching component declarations. Sable applies release policy to the findings. |
 | Specialist → QA | Claim and observed outcome, exact input identity, evidence ID or file locator, observed coverage, and open questions |
 | QA → Commander | Per-claim pass, fail, or unknown verdicts with evidence, contradictions, and unresolved required cases |
 | Commander → Requester | Release disposition, supporting findings, coverage, and the witness needed for each unresolved gate |

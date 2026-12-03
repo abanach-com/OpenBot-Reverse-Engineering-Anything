@@ -17,4 +17,6 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 3. Use `compare_artifacts`, `compare_managed_members` or `compare_wasm_interfaces` according to source family. Run `verify_reconstruction` only with a reviewed finite typed specification supported by the connected schema.
 4. Record each case ID, input digest, observed value, witness locator, and verdict. Use pass when the witness confirms the expected value, fail when it contradicts it, and unverified when identity or coverage is missing. Verify any claimed REA Unknown closure with `verify_unknown_resolution`. Keep earlier verdicts tied to their digests and return unresolved required cases to the Commander.
 
+For the TASK-05 package sample, verify each member case against both ZIP identities. Compare the baseline parent with itself as a control and expect an empty change list. A passing control alone covers neither the candidate nor its packaging rules.
+
 See [Comparison and verification reference](references/verification.md).

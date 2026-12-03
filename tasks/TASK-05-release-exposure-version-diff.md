@@ -15,6 +15,37 @@ Admit the input aliases, exact SHA-256 values, source, allowed fields, inspectio
 
 ## Procedure
 
+Use the example to practice the handoff, or choose the checks that apply to a supplied release.
+
+### Try the package comparison
+
+The Commander ships a Python 3 fixture generator for the operator. Run it from the Commander's workspace on the REA host and choose a new output directory.
+
+```sh
+python imported/make_release_pair.py task05-demo
+```
+
+From a repository checkout, use `python agents/rea-commander/files/make_release_pair.py ../task05-demo`. The two ZIPs contain only synthetic text. Give Orion the two printed paths and SHA-256 values. If REA runs elsewhere, copy the ZIPs there first, verify their digests, and supply their paths on that host.
+
+> Run the TASK-05 package comparison. Give Aster the baseline and candidate in that order. Ask Sable to check the packaging rules below and Themis to verify them independently.
+
+| Case | Expected observation |
+| --- | --- |
+| New help | Only the candidate contains `help.txt`. |
+| Retired help | Only the baseline contains `legacy.txt`. |
+| Config revision | Both contain `config.json` with different bytes. |
+| License | Both contain `license.txt` with identical bytes. |
+
+Aster inventories each ZIP with `inspect_artifact`, then supplies both complete parent IDs to `compare_artifacts`. Report the container row `.` separately. REA counts the container and `config.json` as two changed occurrences. The unchanged license contributes to the summary. To identify it by name, check its occurrence and content identity in both inventories.
+
+Sable records one packaging verdict per row. Themis checks both input hashes and independently reads the inventories before opening Aster's report. As a control, comparing the baseline parent with itself should yield zero deltas. A missing candidate inventory leaves the four cases unverified. These ZIPs exercise packaging only. Signing and hardening require separate inputs.
+
+### Check the component inventory
+
+If the scope includes a software bill of materials, ask Mira for a separate declaration review. In this example Mira’s workspace includes `baseline.cdx.json` and `candidate.cdx.json`, already bound to the generated ZIPs. Give her both archive digests. Expect `sample-renderer` to move from 1.0 to 1.1 and from MIT to Apache-2.0. The candidate adds `sample-formatter` with its license unspecified. Themis can verify the exact rows independently. Sable records any decision that requires the missing declaration as pending.
+
+### Review a supplied release
+
 1. Freeze applicable checks and artifact identities. For the selected PE fixture, use `inspect_pe_certificates` and `inspect_binary_hardening` for signing table and requested hardening metadata. For an admitted Electron executable, optionally read explicitly required fuse metadata with `inspect_electron_fuses`.
 2. Compare only the approved facts across versions. If needed, obtain package-member witnesses from `rea-static-artifacts`. Record applicability and parser coverage for each rule.
 3. Keep the report to policy outcomes and evidence locators. For suspected sensitive releases, stop reviewing that input and request a sanitized replacement through the Commander.

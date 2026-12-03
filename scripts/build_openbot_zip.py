@@ -22,13 +22,14 @@ DOCS = (
     "docs/COMMANDS_AND_PROVIDERS.md",
 )
 WORKSPACE_FILES = {
-    "rea-commander": ("EVIDENCE_LEDGER_TEMPLATE.md", "TARGET_ROUTING_MATRIX.md"),
+    "rea-commander": ("EVIDENCE_LEDGER_TEMPLATE.md", "TARGET_ROUTING_MATRIX.md", "make_release_pair.py"),
     "rea-binary-decompiler": ("NATIVE_PROVIDER_CHECKLIST.md",),
     "rea-static-artifacts": ("ARTIFACT_ROUTING_GUIDE.md",),
     "rea-web-electron": ("ELECTRON_WEB_CHECKLIST.md",),
     "rea-dynamic-runtime": ("RUNTIME_SAFETY_RUNBOOK.md",),
     "rea-network-protocol": ("CAPTURE_FORENSICS_GUIDE.md",),
     "rea-security-exposure": ("EXPOSURE_AND_CLEANROOM_GATES.md",),
+    "rea-component-inventory": ("compare_components.py", "baseline.cdx.json", "candidate.cdx.json"),
     "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md",),
     "rea-qa-verifier": ("VERIFICATION_GATES.md",),
 }
@@ -89,7 +90,7 @@ def read_manifest(payload: bytes) -> list[dict]:
 
     agents = manifest.get("agents")
     if not isinstance(agents, list) or len(agents) != len(WORKSPACE_FILES):
-        raise ValueError("Manifest must contain the nine REA roles")
+        raise ValueError("Manifest must contain the complete REA roster")
     keys = set()
     for agent in agents:
         key = agent.get("key") if isinstance(agent, dict) else None
@@ -110,7 +111,7 @@ def read_manifest(payload: bytes) -> list[dict]:
         or len(members) != len(keys)
         or set(members) != keys
     ):
-        raise ValueError("REA Division channel must name the Commander and all nine roles")
+        raise ValueError("REA Division channel must name the Commander and every assigned role")
     return agents
 
 

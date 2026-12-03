@@ -1,6 +1,6 @@
 # OpenBot REA Division
 
-A production OpenBot multi-agent team built specifically for [OpenBot](https://github.com/nightly-labs/openbot). Nine specialists use [REA: Reverse Engineer Anything](https://github.com/morluto/rea) to review release artifacts, compare sanitized recordings, and verify compatibility with original UI fixtures. The result is a release decision tied to evidence, with unsupported claims carried forward as open questions. [OpenBot agent import](https://github.com/nightly-labs/openbot/blob/main/docs/architecture/agents.md#agent-import).
+A production OpenBot multi-agent team built specifically for [OpenBot](https://github.com/nightly-labs/openbot). Ten agents use [REA: Reverse Engineer Anything](https://github.com/morluto/rea) to review release artifacts, compare sanitized recordings, and verify compatibility with original UI fixtures. The result is a release decision tied to evidence, with unsupported claims carried forward as open questions. [OpenBot agent import](https://github.com/nightly-labs/openbot/blob/main/docs/architecture/agents.md#agent-import).
 
 ## What you need
 
@@ -15,8 +15,10 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 1. If a release asset is available, download `OpenBot-Reverse-Engineering-Anything.zip` from [team releases](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/releases). You can also download the verified build artifact from a successful [validation run](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/actions/workflows/validate.yml) while signed in. Extract the artifact wrapper and select the import ZIP inside. To build it yourself, download the source for your chosen [version tag](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/tags) and [build the team ZIP](#build-the-zip). The generated import ZIP contains [openbot-import.json](openbot-import.json) at its root.
 2. Open **Server settings → Import** on the target server and choose the ZIP. Use the desktop app for a local host. For a joined host, the client and host need a compatible Agent Import capability. The pinned source documents joined-server import on desktop and web, and the v2 file route on mobile. If the Import screen is absent, use a supported client. [OpenBot agent import](https://github.com/nightly-labs/openbot/blob/49b88b1d7158360cf6e02edbf919bfaedc80d19e/docs/architecture/agents.md#agent-import), [joined-server import](https://github.com/nightly-labs/openbot/blob/49b88b1d7158360cf6e02edbf919bfaedc80d19e/docs/architecture/servers.md#agent-import-from-a-joined-server).
-3. Review the preview. Select all nine agents and the team channel, then apply the import.
+3. Review the preview. Select all ten agents and the team channel, then apply the import.
 4. Check the names, imported workspace charters, skills, channel membership, and lead. Create the **Reverse Engineering (REA)** sidebar section and move the agents into it if you want the same sidebar arrangement as the bootstrap prompt. The supplied manifest has no schedules.
+
+**Updating an existing team.** In the ZIP preview select only Mira and deselect the channel. After import, add Mira to your existing REA Division channel. To use the updated exercise, copy the new TASK-05 template and `make_release_pair.py` from the ZIP’s Commander workspace into the matching locations under Orion’s `imported/` directory, merging any local edits first. The updated routing matrix lists Mira’s scope. Applying a full team import creates new agent profiles. [OpenBot import service](https://github.com/nightly-labs/openbot/blob/49b88b1d7158360cf6e02edbf919bfaedc80d19e/src/main/agent-import-service.ts).
 
 ### Set up the team from a prompt
 
@@ -37,6 +39,7 @@ Open the target agent's skills settings and choose the GitHub import option. Pas
 | [Echo — REA Dynamic Runtime Analyst](agents/rea-dynamic-runtime/files/AGENTS.md) | Prerecorded Runtime and Crash Evidence Analyst | Review sanitized crash and process evidence | Build-matched diagnostic summary | [Skill](agents/rea-dynamic-runtime/skills/rea-dynamic-runtime-and-frida/SKILL.md) |
 | [Delta — REA Network & Protocol Analyst](agents/rea-network-protocol/files/AGENTS.md) | Offline Capture and Protocol Compatibility Analyst | Review saved captures and local API contracts | Observed-versus-declared compatibility table | [Skill](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/SKILL.md) |
 | [Sable — REA Security & Release Exposure Auditor](agents/rea-security-exposure/files/AGENTS.md) | Release Packaging, Signing and Hardening Auditor | Assess release packaging, signing records, and hardening | Version diff and release policy matrix | [Skill](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/SKILL.md) |
+| [Mira — REA Component & License Analyst](agents/rea-component-inventory/files/AGENTS.md) | Software Bill of Materials Analyst | Compare declared components, versions and licenses across two releases | Digest-bound component changes and missing declarations | [Skill](agents/rea-component-inventory/skills/rea-component-license-review/SKILL.md) |
 | [Linden — REA AgentEnv & Reconstruction Engineer](agents/rea-environment-builder/files/AGENTS.md) | Self-Authored UI Fixture and Compatibility Engineer | Author original fixtures and check supported capture coverage | Local fixture package, state table, and reset cases | [Skill](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/SKILL.md) |
 | [Themis — REA QA & Evidence Verifier](agents/rea-qa-verifier/files/AGENTS.md) | Independent Evidence and Compatibility Reviewer | Check evidence and reproduce bounded fixture results | Independent per-claim verdict and outstanding gaps | [Skill](agents/rea-qa-verifier/skills/rea-evidence-qa-and-verification/SKILL.md) |
 
@@ -67,6 +70,7 @@ See [architecture](docs/ARCHITECTURE.md), [workflows](docs/WORKFLOWS.md), and th
 | `rea-dynamic-runtime-and-frida` | REA Dynamic Runtime Analyst | [GitHub folder](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/tree/main/agents/rea-dynamic-runtime/skills/rea-dynamic-runtime-and-frida) |
 | `rea-network-and-protocol-forensics` | REA Network & Protocol Analyst | [GitHub folder](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/tree/main/agents/rea-network-protocol/skills/rea-network-and-protocol-forensics) |
 | `rea-security-and-exposure-audit` | REA Security & Release Exposure Auditor | [GitHub folder](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/tree/main/agents/rea-security-exposure/skills/rea-security-and-exposure-audit) |
+| `rea-component-license-review` | REA Component & License Analyst | [GitHub folder](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/tree/main/agents/rea-component-inventory/skills/rea-component-license-review) |
 | `rea-agentenv-and-reconstruction` | REA AgentEnv & Reconstruction Engineer | [GitHub folder](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/tree/main/agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction) |
 | `rea-evidence-qa-and-verification` | REA QA & Evidence Verifier | [GitHub folder](https://github.com/abanach-com/OpenBot-Reverse-Engineering-Anything/tree/main/agents/rea-qa-verifier/skills/rea-evidence-qa-and-verification) |
 
@@ -84,7 +88,7 @@ After a team import, ask Orion for a task by number. Its seven templates are ava
 | TASK-06 · AgentEnv fixtures | Finite states and actions in original web and desktop UI | Local fixture package and coverage record |
 | TASK-07 · Clean-room verification | An original fixture against agreed visible requirements | Requirements-to-evidence mapping and independent verdicts |
 
-For a first run, [inspect this team's import ZIP](docs/WORKFLOWS.md#first-run-team-zip-inventory) with REA. The example uses the package you already built or downloaded. Then choose a task template that matches your own inputs.
+For a first run, [inspect this team's import ZIP](docs/WORKFLOWS.md#first-run-team-zip-inventory) with REA. To try a release review, generate two small example ZIPs and ask Orion to compare them. The walkthrough includes four expected file-level results and an independent QA check. [Try the TASK-05 package comparison](tasks/TASK-05-release-exposure-version-diff.md#try-the-package-comparison).
 
 ## Build the ZIP
 

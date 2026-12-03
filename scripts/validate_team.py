@@ -58,6 +58,9 @@ ROLES = {
     "rea-security-exposure": (
         "Sable — REA Security & Release Exposure Auditor", "rea-security-and-exposure-audit"
     ),
+    "rea-component-inventory": (
+        "Mira — REA Component & License Analyst", "rea-component-license-review"
+    ),
     "rea-environment-builder": (
         "Linden — REA AgentEnv & Reconstruction Engineer", "rea-agentenv-and-reconstruction"
     ),
@@ -320,7 +323,7 @@ def check_manifest(content: str) -> None:
     iso_timestamp(source["exportedAt"], "source.exportedAt")
 
     agents = list_items(manifest["agents"], len(ROLES), "agents")
-    require(len(agents) == len(ROLES), "manifest must have all nine agents")
+    require(len(agents) == len(ROLES), "manifest must have the complete roster")
     seen = set()
     for index, raw_agent in enumerate(agents):
         agent = object_fields(
@@ -353,7 +356,7 @@ def check_manifest(content: str) -> None:
     require(
         isinstance(members, list) and len(members) == len(ROLES)
         and all(isinstance(member, str) for member in members) and set(members) == set(ROLES),
-        "channel must contain each of the nine agents exactly once",
+        "channel must contain each registered agent exactly once",
     )
     require(channel["lead"] == LEAD, "channel lead must be the REA Commander")
     check_routines(channel.get("routines", []), "channel.routines")
@@ -774,7 +777,7 @@ def main() -> None:
         raise SystemExit(f"Validation failed: {error}") from None
     except (OSError, ValueError, BadZipFile, RuntimeError) as error:
         raise SystemExit(f"Validation failed while reading source or archive ({type(error).__name__})") from None
-    print(f"Validated {len(files)} source files, nine roles and skills, seven tasks, and {link_count} relative links.")
+    print(f"Validated {len(files)} source files, {len(ROLES)} roles and skills, seven tasks, and {link_count} relative links.")
     if digest is not None:
         print(f"Verified {len(entries)} ZIP members against source bytes. SHA-256 {digest}")
 

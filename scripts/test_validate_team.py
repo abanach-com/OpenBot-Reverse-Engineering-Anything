@@ -1,9 +1,14 @@
 """Regression tests for the OpenBot release gate at https://github.com/nightly-labs/openbot."""
 
 import json
+import runpy
+import subprocess
+import sys
 import unittest
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from build_openbot_zip import MANIFEST_PATH, ROOT, collect_entries, write_archive
 from validate_team import ValidationError, check_archive, check_links, check_manifest, check_sensitive_text
@@ -53,7 +58,100 @@ class ManifestTests(unittest.TestCase):
             check_manifest('{"format": "openbot-agent-import", "version": 1, "version": 2}')
 
 
+class ComponentReviewTests(unittest.TestCase):
+    workspace = ROOT / "agents/rea-component-inventory/files"
+
+    def test_sample_reports_changed_declarations_and_missing_license(self):
+        helper = self.workspace / "compare_components.py"
+        with TemporaryDirectory() as directory:
+            pair = Path(directory) / "pair"
+            generator = ROOT / "agents/rea-commander/files/make_release_pair.py"
+            subprocess.run([sys.executable, "-B", generator, pair], check=True, capture_output=True)
+            before, after = [sha256((pair / name).read_bytes()).hexdigest() for name in ("baseline.zip", "candidate.zip")]
+            command = [sys.executable, "-B", helper, self.workspace / "baseline.cdx.json", self.workspace / "candidate.cdx.json"]
+            result = subprocess.run(command + ["--baseline-sha256", before, "--candidate-sha256", after],
+                                    check=True, capture_output=True, text=True)
+            report = json.loads(result.stdout)
+            formatter, renderer = report["components"]
+            self.assertEqual((formatter["name"], formatter["membership"]), ("sample-formatter", "added"))
+            self.assertIsNone(formatter["candidate"][0]["licenses"])
+            self.assertEqual((renderer["version"], renderer["licenses"]), ("changed", "changed"))
+            self.assertEqual(renderer["baseline"][0]["licenses"][0]["id"], "MIT")
+            self.assertEqual(renderer["candidate"][0]["licenses"][0]["id"], "Apache-2.0")
+            self.assertEqual(renderer["candidate"][0]["pointer"], "/components/0")
+            self.assertEqual(report["baseline"]["document_sha256"], sha256(command[3].read_bytes()).hexdigest())
+            wrong = subprocess.run(command + ["--baseline-sha256", after, "--candidate-sha256", before],
+                                   capture_output=True, text=True)
+            self.assertEqual(wrong.returncode, 2)
+            self.assertIn("baseline: release SHA-256", wrong.stderr)
+            self.assertEqual(wrong.stdout, "")
+
+    def test_ambiguous_matches_and_license_expressions(self):
+        helper = runpy.run_path(str(self.workspace / "compare_components.py"))
+        raw = {"licenses": [{"expression": "MIT OR Apache-2.0"}]}
+        expression = helper["licenses"](raw)
+        self.assertEqual(expression[0]["expression"], "MIT OR Apache-2.0")
+        key = ("library", "sample", "widget")
+        known = {"pointer": "/components/0", "version": "1", "licenses": expression}
+        missing = dict(known, licenses=None)
+        compare = helper["compare"]
+        self.assertEqual(compare({key: [known]}, {key: [missing]})[0]["licenses"], "unknown")
+        self.assertEqual(compare({key: [known]}, {key: [known, missing]})[0]["membership"], "ambiguous")
+        self.assertEqual(compare({key: [known]}, {})[0]["membership"], "removed")
+
+
 class ArchiveTests(unittest.TestCase):
+    def test_imported_task05_generator_produces_the_documented_pair(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            bundle, _ = write_archive(root, collect_entries(ROOT))
+            with ZipFile(bundle) as archive:
+                manifest = json.loads(archive.read(MANIFEST_PATH))
+                lead = manifest["channels"][0]["lead"]
+                commander = next(agent for agent in manifest["agents"] if agent["key"] == lead)
+                generator = root / "imported" / "make_release_pair.py"
+                generator.parent.mkdir()
+                generator.write_bytes(archive.read(f"{commander['files']}/{generator.name}"))
+
+            expected_members = {
+                "baseline.zip": {"config.json", "legacy.txt", "license.txt"},
+                "candidate.zip": {"config.json", "help.txt", "license.txt"},
+            }
+            inventories = {}
+            for output in ("first", "second"):
+                result = subprocess.run(
+                    [sys.executable, "-B", generator, output], cwd=root,
+                    check=True, capture_output=True, text=True,
+                )
+                expected_lines = []
+                for name, members in expected_members.items():
+                    path = root / output / name
+                    data = path.read_bytes()
+                    expected_lines.append(f"{sha256(data).hexdigest()}  {path.resolve()}")
+                    if output == "second":
+                        self.assertEqual(data, (root / "first" / name).read_bytes())
+                    with ZipFile(path) as archive:
+                        self.assertCountEqual(archive.namelist(), members)
+                        inventories[name] = {member: archive.read(member) for member in members}
+                self.assertEqual(result.stdout.splitlines(), expected_lines)
+            baseline, candidate = inventories["baseline.zip"], inventories["candidate.zip"]
+            self.assertNotEqual(baseline["config.json"], candidate["config.json"])
+            self.assertEqual(baseline["license.txt"], candidate["license.txt"])
+
+    def test_task05_generator_preserves_an_existing_destination(self):
+        generator = ROOT / "agents/rea-commander/files/make_release_pair.py"
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            sentinel = root / "baseline.zip"
+            sentinel.write_bytes(b"existing file")
+            result = subprocess.run(
+                [sys.executable, "-B", generator, root], capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("already exists", result.stderr)
+            self.assertEqual(list(root.iterdir()), [sentinel])
+            self.assertEqual(sentinel.read_bytes(), b"existing file")
+
     def test_commander_can_read_all_task_templates_after_import(self):
         entries = collect_entries(ROOT)
         manifest = json.loads(entries[MANIFEST_PATH])

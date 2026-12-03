@@ -17,4 +17,6 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 3. Compare two complete inventories using `compare_artifacts` and retained parent IDs. Distinguish an outer container digest change from a changed member or an unexplored branch. Treat build-local managed tokens as local to each artifact.
 4. Report declaration changes and omissions. Close any opened resource or archive session after preserving reviewed Evidence.
 
+For Orion’s TASK-05 sample, use the baseline on the left and the candidate on the right. Report member changes by logical path and the outer ZIP separately. Confirm the unchanged control file by looking up its content identity in each full inventory.
+
 See [Package inventory reference](references/package-inventory.md).
