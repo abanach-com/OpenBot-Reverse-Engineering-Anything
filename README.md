@@ -24,6 +24,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a v1.2.0 team.** Merge the Delta and Themis skill folders from the new ZIP with their installed copies. Copy Delta's three `notes-*.openapi.json` files to Delta's `imported/` directory and the updated TASK-04 template to Orion's `imported/tasks/` directory. The [contract comparison exercise](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/references/contract-diff.md) includes a removed operation, an added operation and an identical-input control.
 
+**Updating a v1.3.0 team.** Merge Sable's and Themis's new skill files with the installed skills, and update the TASK-05 template in Orion's `imported/tasks/`. The [offline provenance exercise](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/references/offline-provenance.md) verifies a public release file against the expected signer workflow and source commit.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

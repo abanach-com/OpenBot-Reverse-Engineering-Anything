@@ -54,6 +54,8 @@ If a supplied ZIP contains installed npm packages but no inventory, Aster can ru
 
 ## Deliverables
 
+If the release policy requires signed build provenance, Orion supplies the expected repository, signer workflow and source constraints. Sable verifies the release file with the supplied attestation and independently trusted roots using the offline provenance reference in Sable's skill. Themis repeats the check from the same file and frozen policy. Record the matched digest, signed source ref and commit, signer, predicate and verifier outcome. Include the wrong-workflow control and mark missing evidence unverified. Keep a separate row for an independently reproduced build if one is required. [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline).
+
 Return a version diff and policy matrix with separate rows for signing record presence, signature trust, and hardening.
 
 ## Acceptance cases

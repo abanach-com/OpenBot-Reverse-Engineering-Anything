@@ -18,3 +18,5 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 4. Suppress sensitive values and raw material. If input fails sanitization, pause that branch and request a clean copy. Route integrity contradictions for review with unknown status.
 
 See [Release audit reference](references/release-audit.md).
+
+When a release requires signed build provenance, use the [offline provenance exercise](references/offline-provenance.md). Check the supplied artifact against an independently agreed signer and source policy. Give Themis the exact inputs and policy for a second check.
