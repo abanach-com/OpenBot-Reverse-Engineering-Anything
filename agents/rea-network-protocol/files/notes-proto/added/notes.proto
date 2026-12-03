@@ -1,0 +1,8 @@
+syntax = "proto3";
+package notes.v1;
+
+message Note {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+}

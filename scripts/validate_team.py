@@ -569,6 +569,9 @@ def check_agents(files: dict[str, str], directories: set[str]) -> None:
         require(IMPORT_DOC in content and REA in content, f"{charter}: missing required upstream attribution")
         for companion in WORKSPACE_FILES[key]:
             get_text(files, f"{workspace}/{companion}")
+            for parent in PurePosixPath(companion).parents:
+                if parent.parts:
+                    expected_folders.add(f"{workspace}/{parent}")
         instruction = f"{skill}/SKILL.md"
         check_skill_markdown(get_text(files, instruction), slug, instruction)
         members = [path for path in files if path.startswith(f"{skill}/")]

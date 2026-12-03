@@ -30,6 +30,9 @@ WORKSPACE_FILES = {
     "rea-network-protocol": (
         "CAPTURE_FORENSICS_GUIDE.md", "notes-baseline.openapi.json",
         "notes-removed.openapi.json", "notes-added.openapi.json",
+        "notes-proto/baseline/buf.yaml", "notes-proto/baseline/notes.proto",
+        "notes-proto/added/buf.yaml", "notes-proto/added/notes.proto",
+        "notes-proto/renumbered/buf.yaml", "notes-proto/renumbered/notes.proto",
     ),
     "rea-security-exposure": ("EXPOSURE_AND_CLEANROOM_GATES.md",),
     "rea-component-inventory": ("compare_components.py", "baseline.cdx.json", "candidate.cdx.json"),
@@ -145,6 +148,9 @@ def collect_agent(
     for folder in (base, workspace, skill_base, skill):
         require_node(root, folder, directory=True)
     for name in ("AGENTS.md", *WORKSPACE_FILES[key]):
+        for parent in reversed(Path(name).parents):
+            if parent.parts:
+                require_node(root, f"{workspace}/{parent.as_posix()}", directory=True)
         relative = f"{workspace}/{name}"
         entries[relative] = read_text_entry(root, relative)
 

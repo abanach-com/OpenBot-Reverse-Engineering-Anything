@@ -31,6 +31,16 @@ jobs:
         run: python scripts/build_openbot_zip.py
       - name: Verify the generated ZIP against source
         run: python scripts/validate_team.py --archive dist/OpenBot-Reverse-Engineering-Anything.zip
+      - name: Test the packaged Protobuf schemas
+        shell: bash
+        run: |
+          buf_dir="$RUNNER_TEMP/notes-buf"
+          mkdir -p "$buf_dir"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Linux-x86_64 -o "$buf_dir/buf"
+          (cd "$buf_dir" && echo 'a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8  buf' | sha256sum --check)
+          chmod +x "$buf_dir/buf"
+          PATH="$buf_dir:$PATH" python -B scripts/test_protobuf_compatibility.py
       - name: Test the packaged wheel metadata reader
         run: |
           python -m pip install packaging==25.0

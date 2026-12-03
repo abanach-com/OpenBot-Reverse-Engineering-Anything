@@ -19,4 +19,6 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 
 For a release with two supplied OpenAPI contracts, keep the baseline first and compare declarations with the optional local oasdiff tool. Use the three Notes examples in your imported workspace to check the setup. [Compare two OpenAPI contracts](references/contract-diff.md).
 
+For two local Protobuf schemas, run the [field-number exercise](references/protobuf-diff.md) from your imported Notes fixtures. Supply the candidate first and pass the baseline to `--against`. Check the diagnostic type before recording a finding.
+
 For recording formats and inspection arguments, see the [saved capture reference](references/saved-captures.md).

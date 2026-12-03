@@ -32,6 +32,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a v1.6.0 team.** Merge Mira's `compare_components.py`, the Mira and Themis skills and Orion's TASK-05 template from the import ZIP. The [SPDX exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/component-diff.md#compare-spdx-expressions) shows how to distinguish a reordered license expression from a change of operator.
 
+**Updating a v1.7.0 team.** Copy the `notes-proto/` folder from Delta's workspace in the ZIP to Delta's `imported/` directory. Merge the Delta and Themis skill updates and Orion's TASK-04 template. The [Protobuf field-number exercise](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/references/protobuf-diff.md) checks whether an existing field keeps its number across two releases.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.
