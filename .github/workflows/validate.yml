@@ -35,6 +35,10 @@ jobs:
         run: |
           python -m pip install packaging==25.0
           python -B scripts/test_wheel_metadata.py
+      - name: Test the packaged SPDX comparison
+        run: |
+          python -m pip install license-expression==30.4.4 boolean.py==5.0
+          python -B scripts/test_spdx_logic.py
       - name: Prepare the Notes web test environment
         run: |
           python -m pip install playwright==1.59.0

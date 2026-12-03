@@ -30,6 +30,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a v1.5.0 team.** Copy `inspect_wheel.py` to Aster's `imported/` directory and merge the updated Aster and Themis skills and Orion's TASK-05 template. The [wheel metadata exercise](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/wheel-metadata.md) checks a package's declared identity and Python version requirement offline.
 
+**Updating a v1.6.0 team.** Merge Mira's `compare_components.py`, the Mira and Themis skills and Orion's TASK-05 template from the import ZIP. The [SPDX exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/component-diff.md#compare-spdx-expressions) shows how to distinguish a reordered license expression from a change of operator.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

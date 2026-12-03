@@ -46,6 +46,8 @@ If the scope includes a software bill of materials, ask Mira for a separate decl
 
 If a supplied ZIP contains installed npm packages but no inventory, Aster can run the packaged npm catalog helper. Give Mira its original CycloneDX document, its receipt and the observed ZIP digest for each release. Themis can rerun the schema check and independently compare the named package rows. This optional route needs Syft and CycloneDX CLI on the operator's host.
 
+For two single SPDX expressions, Mira can add `--spdx-logic` to the component comparison. Ask Themis to check the original rows and their acknowledgement fields. Reordering `MIT OR Apache-2.0` preserves the formula. Replacing `OR` with `AND` changes it. Missing or unsupported input leaves the logical result unknown.
+
 ### Check a Python wheel
 
 For a supplied `.whl`, Orion gives Aster its original filename, digest and target Python version. Aster follows the wheel metadata reference in the static-artifact skill. Record name agreement, version agreement and the interpreter requirement as separate rows. Themis checks the same bytes independently. For the public `packaging` 25.0 sample, both identities agree, Python 3.12.0 is allowed and 3.7.0 is excluded. Treat missing `Requires-Python` as undeclared. [Core metadata](https://packaging.python.org/en/latest/specifications/core-metadata/#requires-python).

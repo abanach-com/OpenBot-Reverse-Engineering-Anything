@@ -4,7 +4,16 @@ import argparse
 import hashlib
 import json
 import re
+from itertools import product
 from pathlib import Path
+
+try:
+    from license_expression import ExpressionError, Licensing
+    from packaging.licenses import InvalidLicenseExpression, canonicalize_license_expression
+except ImportError:
+    SPDX_PARSER = None
+else:
+    SPDX_PARSER = Licensing()
 
 
 def unique_fields(pairs):
@@ -88,7 +97,37 @@ def inventory(path, release_hash, receipt=None):
     return identity, rows
 
 
-def compare(left, right):
+def spdx_logic(before, after):
+    """Compare two expressions as Boolean formulas over exact SPDX terms."""
+    expressions = []
+    for entries in (before, after):
+        if not entries or len(entries) != 1 or "expression" not in entries[0]:
+            return "unknown"
+        raw = entries[0]["expression"]
+        # Custom references have document-local meanings. Keep the original evidence.
+        if len(raw) > 512 or "licenseref-" in raw.lower():
+            return "unknown"
+        try:
+            canonical = canonicalize_license_expression(raw)
+            expressions.append(SPDX_PARSER.parse(canonical))
+        except (InvalidLicenseExpression, ExpressionError):
+            return "unknown"
+
+    if before[0]["acknowledgement"] != after[0]["acknowledgement"]:
+        return "unknown"
+    # The parser treats a license WITH its exception as one indivisible symbol.
+    symbols = sorted({str(term) for expr in expressions for term in expr.get_symbols()})
+    if len(symbols) > 8:
+        return "unknown"
+    left, right = expressions
+    for values in product((False, True), repeat=len(symbols)):
+        assignment = dict(zip(symbols, values))
+        if left(**assignment) != right(**assignment):
+            return "different"
+    return "equivalent"
+
+
+def compare(left, right, *, check_spdx=False):
     result = []
     for key in sorted(left.keys() | right.keys()):
         before, after = left.get(key, []), right.get(key, [])
@@ -108,6 +147,8 @@ def compare(left, right):
                     row[field] = "unknown"
                 else:
                     row[field] = "unchanged" if old == new else "changed"
+            if check_spdx:
+                row["spdx_logic"] = spdx_logic(before[0]["licenses"], after[0]["licenses"])
         result.append(row)
     return result
 
@@ -118,7 +159,11 @@ def main():
         parser.add_argument(side, type=Path)
         parser.add_argument(f"--{side}-sha256", required=True)
         parser.add_argument(f"--{side}-receipt", type=Path, help="trusted receipt from Aster's local catalog run")
+    parser.add_argument("--spdx-logic", action="store_true",
+                        help="also compare single SPDX expressions using packaging and license-expression")
     args = parser.parse_args()
+    if args.spdx_logic and SPDX_PARSER is None:
+        parser.exit(2, "--spdx-logic needs packaging and license-expression in the Python environment\n")
     inventories = {}
     report = {"scope": "top-level component declarations"}
     for side in ("baseline", "candidate"):
@@ -129,7 +174,7 @@ def main():
         except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
             message = str(error) if type(error) is ValueError else "unreadable or invalid SBOM"
             parser.exit(2, f"{side}: {message}\n")
-    report["components"] = compare(inventories["baseline"], inventories["candidate"])
+    report["components"] = compare(inventories["baseline"], inventories["candidate"], check_spdx=args.spdx_logic)
     print(json.dumps(report, indent=2))
 
 
