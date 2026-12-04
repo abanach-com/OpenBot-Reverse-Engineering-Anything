@@ -11,51 +11,99 @@ SAVED_STATUS = "- status: Saved"
 
 
 class NotesUITest(unittest.TestCase):
-    def exercise(self, *, hidden_status: bool) -> None:
-        html = FIXTURE.read_text(encoding="utf-8")
-        if hidden_status:
-            marker = '<p role="status"'
-            self.assertEqual(html.count(marker), 1, "Expected one status to hide")
-            html = html.replace(marker, '<p aria-hidden="true" role="status"')
+    def setUp(self):
+        playwright = sync_playwright().start()
+        self.addCleanup(playwright.stop)
+        browser = playwright.chromium.launch()
+        self.addCleanup(browser.close)
+        context = browser.new_context(offline=True, service_workers="block")
+        requests = []
+        context.on("request", lambda request: requests.append(request.resource_type))
+        self.addCleanup(self.assertEqual, requests, [], "The fixture attempted a page request")
+        self.addCleanup(context.close)
 
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch()
-            context = browser.new_context(offline=True, service_workers="block")
-            requests = []
-            context.on("request", lambda request: requests.append(request.resource_type))
-            page = context.new_page()
-            page.set_content(html)
-            main = page.get_by_role("main")
-            notes = main.get_by_role("listitem")
-            saved_text = main.get_by_text("Saved", exact=True)
-            expect(notes).to_have_text(["Example"])
-            expect(main.get_by_text("1 note", exact=True)).to_be_visible()
-            expect(saved_text).to_have_count(0)
-            for cycle in (1, 2):
-                with self.subTest(cycle=cycle):
-                    main.get_by_role("button", name="Save", exact=True).click()
-                    expect(notes).to_have_text(["Example", "Note 2"])
-                    expect(main.get_by_text("2 notes", exact=True)).to_be_visible()
-                    expect(saved_text).to_be_visible()
-                    if hidden_status:
-                        expect(main.get_by_role("status")).to_have_count(0)
-                        with self.assertRaises(AssertionError):
-                            expect(main).to_match_aria_snapshot(SAVED_STATUS, timeout=1000)
-                    else:
-                        expect(main).to_match_aria_snapshot(SAVED_STATUS)
-                    main.get_by_role("button", name="Reset", exact=True).click()
-                    expect(notes).to_have_text(["Example"])
-                    expect(main.get_by_text("1 note", exact=True)).to_be_visible()
-                    expect(saved_text).to_have_count(0)
-            context.close()
-            browser.close()
-            self.assertEqual(requests, [], "The fixture attempted a page request")
+        self.page = context.new_page()
+        self.page.set_content(FIXTURE.read_text(encoding="utf-8"))
+        self.main = self.page.get_by_role("main")
+        self.notes = self.main.get_by_role("listitem")
+        self.save = self.main.get_by_role("button", name="Save", exact=True)
+        self.reset = self.main.get_by_role("button", name="Reset", exact=True)
+        self.saved_text = self.main.get_by_text("Saved", exact=True)
+        self.assert_initial_state()
+
+    def assert_initial_state(self):
+        expect(self.notes).to_have_text(["Example"])
+        expect(self.main.get_by_text("1 note", exact=True)).to_be_visible()
+        expect(self.saved_text).to_have_count(0)
+
+    def assert_saved_state(self):
+        expect(self.notes).to_have_text(["Example", "Note 2"])
+        expect(self.main.get_by_text("2 notes", exact=True)).to_be_visible()
+        expect(self.saved_text).to_be_visible()
+
+    def exercise_clicks(self, *, hidden_status: bool):
+        if hidden_status:
+            self.main.get_by_role("status").evaluate("el => el.setAttribute('aria-hidden', 'true')")
+        for cycle in (1, 2):
+            with self.subTest(cycle=cycle):
+                self.save.click()
+                self.assert_saved_state()
+                if hidden_status:
+                    expect(self.main.get_by_role("status")).to_have_count(0)
+                    with self.assertRaises(AssertionError):
+                        expect(self.main).to_match_aria_snapshot(SAVED_STATUS, timeout=1000)
+                else:
+                    expect(self.main).to_match_aria_snapshot(SAVED_STATUS)
+                self.reset.click()
+                self.assert_initial_state()
+
+    def tab_to_save_from_both_directions(self):
+        keyboard = self.page.keyboard
+        keyboard.press("Tab")
+        expect(self.save).to_be_focused()
+        keyboard.press("Tab")
+        expect(self.reset).to_be_focused()
+        keyboard.press("Shift+Tab")
+        expect(self.save).to_be_focused()
 
     def test_saved_status_is_visible_and_in_accessibility_tree(self):
-        self.exercise(hidden_status=False)
+        self.exercise_clicks(hidden_status=False)
 
     def test_hidden_status_is_visible_but_fails_the_same_snapshot(self):
-        self.exercise(hidden_status=True)
+        self.exercise_clicks(hidden_status=True)
+
+    def test_keyboard_reaches_save_activates_it_and_resets(self):
+        self.tab_to_save_from_both_directions()
+        self.page.keyboard.press("Enter")
+        self.assert_saved_state()
+        expect(self.main).to_match_aria_snapshot(SAVED_STATUS)
+        self.page.keyboard.press("Tab")
+        expect(self.reset).to_be_focused()
+        self.page.keyboard.press("Enter")
+        self.assert_initial_state()
+
+    def test_save_removed_from_tab_order_still_accepts_clicks(self):
+        self.save.evaluate("el => el.tabIndex = -1")
+        self.page.keyboard.press("Tab")
+        expect(self.reset).to_be_focused()
+        self.page.keyboard.press("Shift+Tab")
+        expect(self.save).not_to_be_focused()
+        self.assert_initial_state()
+        self.save.click()
+        self.assert_saved_state()
+        expect(self.main).to_match_aria_snapshot(SAVED_STATUS)
+
+    def test_cancelled_enter_leaves_note_unsaved_despite_focus(self):
+        self.save.evaluate("""el => el.addEventListener("keydown", event => {
+            if (event.key === "Enter") event.preventDefault();
+        })""")
+        self.tab_to_save_from_both_directions()
+        self.page.keyboard.press("Enter")
+        expect(self.save).to_be_focused()
+        self.assert_initial_state()
+        self.save.click()
+        self.assert_saved_state()
+        expect(self.main).to_match_aria_snapshot(SAVED_STATUS)
 
 
 if __name__ == "__main__":

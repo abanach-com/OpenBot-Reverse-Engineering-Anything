@@ -36,6 +36,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a team with the Protobuf exercise.** Copy `compare_zip_member.py` to Sable's imported workspace, update Orion's `make_release_pair.py` and TASK-05, and merge the Sable and Themis skills. The [ZIP rebuild exercise](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/references/zip-rebuilds.md) distinguishes a changed member from a change confined to the archive headers.
 
+**Updating a team with the ZIP rebuild exercise.** Update Linden's `check_notes_ui.py`, merge the Linden and Themis skills, and update Orion's TASK-06 template. The [keyboard checks](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#keyboard-checks) verify that someone can reach Save with Tab, activate it with Enter and reset the original Notes sample.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

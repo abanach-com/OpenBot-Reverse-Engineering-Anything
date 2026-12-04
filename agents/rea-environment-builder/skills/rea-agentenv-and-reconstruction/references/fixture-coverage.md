@@ -119,7 +119,19 @@ In the directory containing the two reviewed files, run the bundled check. The t
 python -B check_notes_ui.py
 ```
 
-Expect two passing tests, each exercising Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+Expect five passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+
+### Keyboard checks
+
+Start each case with a fresh page showing only `Example`. Send keys through the page keyboard so that Chromium chooses the focused element. Check the focused button after each navigation step. A locator's `press()` focuses its target and can mask a missing tab stop. [Playwright keyboard](https://playwright.dev/python/docs/api/class-keyboard#keyboard-press) · [Locator.press](https://playwright.dev/python/docs/api/class-locator#locator-press).
+
+| Fixture in memory | Keys | Expected observations |
+| --- | --- | --- |
+| Original | Tab, Tab, Shift+Tab, Enter | Focus visits Save, Reset, Save. Enter adds exactly `Note 2`, shows `2 notes` and exposes `Saved` under the status role. Tab to Reset and press Enter to restore the initial state. |
+| Save has `tabindex="-1"` | Tab, Shift+Tab | The first Tab lands on Reset. Moving back misses Save. The list still contains only Example. |
+| Save cancels Enter's default action | Same keys as the original through Enter | Focus visits Save, Reset, Save. Enter leaves one note and no Saved message. |
+
+After recording the keyboard observations in each altered fixture, click Save as a control. Both clicks must add the note and expose the status. Give QA the focus sequence, list contents and page request count for each case.
 
 Sources. [export_environment_bundle schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/environmentToolContracts.ts#L11), [compare_web_screenshots schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/browserToolContracts.ts#L350), and [REA AgentEnv documentation](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/agent-environments.md).
 
