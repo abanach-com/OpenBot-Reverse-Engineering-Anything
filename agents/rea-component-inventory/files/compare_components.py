@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+from collections import Counter
 from itertools import product
 from pathlib import Path
 
@@ -63,7 +64,84 @@ def check_receipt(path, identity):
         raise ValueError("receipt does not match the release and document SHA-256")
 
 
-def inventory(path, release_hash, receipt=None):
+# Literal, unqualified package URLs. Keep the comparison offline and avoid
+# guessing whether different spellings or versions describe the same release.
+PURL_PART = r"(?:[a-zA-Z0-9._~+-]|%[0-9A-Fa-f]{2})+"
+VERSIONED_PURL = re.compile(rf"pkg:[a-z][a-z0-9.+-]*/(?:{PURL_PART}/)*{PURL_PART}@{PURL_PART}")
+
+
+def supported_purl(value):
+    return isinstance(value, str) and len(value) <= 1024 and VERSIONED_PURL.fullmatch(value)
+
+
+def document_id_counts(doc):
+    refs, purls = Counter(), Counter()
+    pending = [doc]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, list):
+            pending.extend(item)
+        elif isinstance(item, dict):
+            for field, counts in (("bom-ref", refs), ("purl", purls)):
+                if isinstance(item.get(field), str):
+                    counts[item[field]] += 1
+            pending.extend(item.values())
+    return refs, purls
+
+
+def dependency_evidence(doc, source_purl):
+    """Resolve the selected source's outgoing row inside this one document."""
+    refs, purls = document_id_counts(doc)
+    components = [(f"/components/{i}", c) for i, c in enumerate(doc["components"])]
+    root = doc.get("metadata", {}).get("component")
+    if isinstance(root, dict):
+        components.append(("/metadata/component", root))
+
+    sources = [(pointer, c) for pointer, c in components if c.get("purl") == source_purl]
+    if len(sources) != 1 or purls[source_purl] != 1:
+        return {"unknown": "missing or ambiguous source PURL"}
+    pointer, source = sources[0]
+    source_ref = source.get("bom-ref")
+    evidence = {"component_pointer": pointer}
+    if not isinstance(source_ref, str) or not source_ref or refs[source_ref] != 1:
+        return {**evidence, "unknown": "missing or ambiguous source bom-ref"}
+    evidence["bom_ref"] = source_ref
+
+    rows = doc.get("dependencies")
+    if not isinstance(rows, list):
+        return {**evidence, "unknown": "missing or invalid dependencies array"}
+    matches = [(i, row) for i, row in enumerate(rows) if isinstance(row, dict) and row.get("ref") == source_ref]
+    if len(matches) != 1:
+        return {**evidence, "unknown": "missing or ambiguous dependency row"}
+    index, row = matches[0]
+    evidence["dependency_pointer"] = f"/dependencies/{index}"
+    targets = row.get("dependsOn", [] if row.keys() == {"ref"} else None)
+    if (not isinstance(targets, list) or not all(isinstance(t, str) and t for t in targets)
+            or len(targets) != len(set(targets))):
+        return {**evidence, "unknown": "missing or invalid dependsOn list"}
+
+    by_ref = {}
+    for location, component in components:
+        ref, purl = component.get("bom-ref"), component.get("purl")
+        if isinstance(ref, str) and refs[ref] == 1 and supported_purl(purl) and purls[purl] == 1:
+            by_ref[ref] = {"bom_ref": ref, "purl": purl, "component_pointer": location}
+    unresolved = [ref for ref in targets if ref not in by_ref]
+    if unresolved:
+        return {**evidence, "unknown": "unresolved or ambiguous target", "unresolved_refs": unresolved}
+    return {**evidence, "targets": [by_ref[ref] for ref in targets]}
+
+
+def compare_dependencies(source_purl, before, after):
+    result = {"source_purl": source_purl}
+    if "unknown" in before or "unknown" in after:
+        return {**result, "status": "unknown"}
+    left = {target["purl"] for target in before["targets"]}
+    right = {target["purl"] for target in after["targets"]}
+    return {**result, "status": "unchanged" if left == right else "changed",
+            "added": sorted(right - left), "removed": sorted(left - right)}
+
+
+def inventory(path, release_hash, receipt=None, *, dependency_source=None):
     if not re.fullmatch(r"[a-fA-F0-9]{64}", release_hash):
         raise ValueError("expected a SHA-256 release digest")
     with path.open("rb") as stream:
@@ -94,6 +172,8 @@ def inventory(path, release_hash, receipt=None):
             "version": version if isinstance(version, str) and version.strip() else None,
             "licenses": licenses(item),
         })
+    if dependency_source is not None:
+        identity["direct_dependencies"] = dependency_evidence(doc, dependency_source)
     return identity, rows
 
 
@@ -161,7 +241,11 @@ def main():
         parser.add_argument(f"--{side}-receipt", type=Path, help="trusted receipt from Aster's local catalog run")
     parser.add_argument("--spdx-logic", action="store_true",
                         help="also compare single SPDX expressions using packaging and license-expression")
+    parser.add_argument("--direct-dependencies", metavar="PURL",
+                        help="compare outgoing dependsOn declarations for one exact versioned package URL")
     args = parser.parse_args()
+    if args.direct_dependencies is not None and not supported_purl(args.direct_dependencies):
+        parser.error("--direct-dependencies requires an unqualified, versioned package URL")
     if args.spdx_logic and SPDX_PARSER is None:
         parser.exit(2, "--spdx-logic needs packaging and license-expression in the Python environment\n")
     inventories = {}
@@ -169,12 +253,18 @@ def main():
     for side in ("baseline", "candidate"):
         try:
             report[side], inventories[side] = inventory(
-                getattr(args, side), getattr(args, side + "_sha256"), getattr(args, side + "_receipt")
+                getattr(args, side), getattr(args, side + "_sha256"), getattr(args, side + "_receipt"),
+                dependency_source=args.direct_dependencies,
             )
         except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
             message = str(error) if type(error) is ValueError else "unreadable or invalid SBOM"
             parser.exit(2, f"{side}: {message}\n")
     report["components"] = compare(inventories["baseline"], inventories["candidate"], check_spdx=args.spdx_logic)
+    if args.direct_dependencies is not None:
+        report["scope"] += " and the selected component's declared direct dependencies"
+        report["direct_dependencies"] = compare_dependencies(
+            args.direct_dependencies, report["baseline"]["direct_dependencies"], report["candidate"]["direct_dependencies"]
+        )
     print(json.dumps(report, indent=2))
 
 

@@ -35,7 +35,10 @@ WORKSPACE_FILES = {
         "notes-proto/renumbered/buf.yaml", "notes-proto/renumbered/notes.proto",
     ),
     "rea-security-exposure": ("EXPOSURE_AND_CLEANROOM_GATES.md", "compare_zip_member.py"),
-    "rea-component-inventory": ("compare_components.py", "baseline.cdx.json", "candidate.cdx.json"),
+    "rea-component-inventory": (
+        "compare_components.py", "baseline.cdx.json", "candidate.cdx.json",
+        "notes-graph-baseline.cdx.json", "notes-graph-candidate.cdx.json",
+    ),
     "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md", "notes.html", "check_notes_ui.py"),
     "rea-qa-verifier": ("VERIFICATION_GATES.md",),
 }

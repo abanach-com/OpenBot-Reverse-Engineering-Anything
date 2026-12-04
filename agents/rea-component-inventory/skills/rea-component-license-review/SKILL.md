@@ -1,6 +1,6 @@
 ---
 name: rea-component-license-review
-description: Compare declared component versions and licenses across two supplied CycloneDX 1.6 JSON inventories and tie each finding to its release and source row.
+description: Compare declared component versions, licenses and selected direct dependencies across two supplied CycloneDX 1.6 JSON inventories and tie each finding to its release and source row.
 ---
 
 # Compare component and license declarations
@@ -11,6 +11,7 @@ Use this skill in [OpenBot](https://github.com/nightly-labs/openbot) when the re
 2. Compare the top-level `components` arrays. Match by type, group and name within the agreed product line. Repeated matches are ambiguous. A missing array means there is no inventory for this check. Compare additions and removals only within the listed rows.
 3. Keep the original version and license declarations, including the distinction between an ID, a name and a full expression. Preserve the acknowledgement field if present. A missing license is unknown. A document can report a component without establishing that its bytes were shipped.
    When both rows contain a single SPDX expression, use the optional comparison in the worked example. Report the original declarations and the logical result separately.
-4. Return each claim with both document digests, the release identities, JSON Pointers and coverage. Sable decides whether the change meets the supplied release policy. Ask Themis to check the source rows independently.
+4. For a selected component, follow the [direct dependency exercise](references/component-diff.md#compare-direct-dependencies). Resolve each local reference inside its own document and record missing declarations as unknown.
+5. Return each claim with both document digests, the release identities, JSON Pointers and coverage. Sable decides whether the change meets the supplied release policy. Ask Themis to check the source rows independently.
 
 Read [the worked example](references/component-diff.md) for a reproducible exercise, including a mismatched release. With a standalone GitHub skill installation, apply the steps directly to supplied JSON. Team import also installs the optional offline helper and example documents in Mira's workspace.

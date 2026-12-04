@@ -52,6 +52,8 @@ If a supplied ZIP contains installed npm packages but no inventory, Aster can ru
 
 For two single SPDX expressions, Mira can add `--spdx-logic` to the component comparison. Ask Themis to check the original rows and their acknowledgement fields. Reordering `MIT OR Apache-2.0` preserves the formula. Replacing `OR` with `AND` changes it. Missing or unsupported input leaves the logical result unknown.
 
+For a question about a direct dependency, give Mira the selected versioned PURL and both approved release hashes. The Notes graph fixtures add a direct declaration from Notes to storage while retaining the existing path through renderer. Ask Themis to resolve the local references at each document's dependency row and replay the missing-row control. A missing row leaves the comparison unknown.
+
 ### Check a Python wheel
 
 For a supplied `.whl`, Orion gives Aster its original filename, digest and target Python version. Aster follows the wheel metadata reference in the static-artifact skill. Record name agreement, version agreement and the interpreter requirement as separate rows. Themis checks the same bytes independently. For the public `packaging` 25.0 sample, both identities agree, Python 3.12.0 is allowed and 3.7.0 is excluded. Treat missing `Requires-Python` as undeclared. [Core metadata](https://packaging.python.org/en/latest/specifications/core-metadata/#requires-python).
