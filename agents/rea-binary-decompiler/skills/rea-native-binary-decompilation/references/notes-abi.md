@@ -53,3 +53,36 @@ done
 | `stripped.so` | Export present, no typed declaration | Signature unknown. Both versions returned 0 for this comparison in the absence of matching debug data. |
 
 For a real release, preserve the two hashes, baseline order, platform, SONAME, selected symbol, each declaration and its resolved types, tool versions, exit code and diagnostic. Record any separately supplied matching debug file by hash. A missing declaration, unresolved type, or type data for a different export leaves the selected signature unverified. Keep the dynamic symbol observation as a separate finding. For Libabigail 3.0, `abidw --fail-no-debug-info` offers an additional whole-file check. Coverage of the individual declaration still requires reading the XML. [Libabigail 3.0 source](https://sourceware.org/git/?p=libabigail.git;a=commit;h=768011858b2f4742ca41cda5808ed88678f0eca6) · [OpenBot](https://github.com/nightly-labs/openbot).
+
+## Rebuild the same source in two directories
+
+Can another local build of this fixture reproduce the complete library while keeping the types of its public function? On Linux x86-64, use Bash, GCC and GNU Binutils. From Flint's workspace, run the packaged exercise with a new output directory. It uses the two reviewed sources beside the script, builds the libraries without loading them, and keeps the inputs, libraries and reports for Themis.
+
+```sh
+bash imported/notes-abi/rebuild-paths.sh notes-rebuild
+cd notes-rebuild || exit 1
+sha256sum -c SHA256SUMS
+grep -h DW_AT_comp_dir left/plain.dwarf right/plain.dwarf left/mapped.dwarf right/mapped.dwarf
+grep -h 'Build ID:' left/plain.notes right/plain.notes
+```
+
+All inputs to GCC have the relative name `notes.c`. Each build uses the same flags and output name. The mapped builds add `-ffile-prefix-map=PHYSICAL_DIRECTORY=/_/notes`, substituting their own physical directory. This makes the recorded compilation directory the same while preserving DWARF type information. The compiler, target, linker and reader versions are in `tools.txt`. [GCC 13.3 option](https://gcc.gnu.org/onlinedocs/gcc-13.3.0/gcc/Overall-Options.html#index-ffile-prefix-map) · [GCC 13.3 implementation](https://github.com/gcc-mirror/gcc/blob/b71f1de6e9cf7181a288c0f39f9b1ef6580cf5c8/gcc/file-prefix-map.cc).
+
+| Pair | Expected on GCC 13.3, GNU Binutils 2.42, Linux x86-64 |
+| --- | --- |
+| `left/repeat.so` and `left/plain.so` | Repeating the build in place yields identical files. |
+| `left/plain.so` and `right/plain.so` | The source and the extracted `.text` bytes agree. The ELF files differ. Each DWARF report names its own build directory. The GNU build IDs differ too. |
+| `left/mapped.so` and `right/mapped.so` | Both directories read as `/_/notes`. The complete ELF files agree byte for byte. |
+| `left/mapped.so` and `control/mapped.so` | The control builds `body-only.c` under the same filename. The source, `.text` and whole ELF bytes differ. Both declarations are still `int notes_lookup(int)`. |
+
+Themis can use `cmp` on each original pair and on the corresponding `.text` files. For type evidence, run the following in the output directory, then resolve the parameter and return types in each XML as described above.
+
+```sh
+export DEBUGINFOD_URLS=
+for dir in left right control; do
+    abidw --no-corpus-path --no-comp-dir-path --no-show-locs "$dir/mapped.so" > "$dir/mapped.xml" || exit 1
+done
+abidiff --no-default-suppression left/mapped.so control/mapped.so
+```
+
+Give Sable the source and artifact hashes, the comparison outcomes and the scoped DWARF observations. Share directory aliases when reporting outside the build host. The `.text` comparison covers that section alone. Whole-file equality applies to the recorded toolchain, inputs and path variation. A different toolchain or an additional source of variation requires its own rebuild.

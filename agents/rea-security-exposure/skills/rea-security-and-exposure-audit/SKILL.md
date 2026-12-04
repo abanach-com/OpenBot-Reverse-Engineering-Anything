@@ -19,6 +19,8 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 
 For two builds of the same ZIP, follow the [ZIP rebuild comparison](references/zip-rebuilds.md). Use the packaged member reader to record both archive digests and the digests of the selected file. Attribute a container difference only where the header or member evidence accounts for it.
 
+For Flint's TASK-05 Notes rebuilds, confirm the input file hashes and compare the complete ELF files. Use the recorded compilation directories, build IDs and `.text` bytes to investigate differences. Record the result after mapping both physical directories to the same logical path, together with the compiler version and flags. Limit the conclusion to the build conditions tested.
+
 See [Release audit reference](references/release-audit.md).
 
 When a release requires signed build provenance, use the [offline provenance exercise](references/offline-provenance.md). Check the supplied artifact against an independently agreed signer and source policy. Give Themis the exact inputs and policy for a second check.

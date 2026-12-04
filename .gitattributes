@@ -5,6 +5,7 @@ agents/*/files/*.py text eol=lf
 agents/*/files/*.html text eol=lf
 agents/*/files/*.json text eol=lf
 agents/rea-binary-decompiler/files/notes-abi/*.c text eol=lf
+agents/rea-binary-decompiler/files/notes-abi/*.sh text eol=lf
 *.proto text eol=lf
 buf.yaml text eol=lf
 LICENSE text eol=lf

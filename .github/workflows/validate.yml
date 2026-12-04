@@ -31,7 +31,7 @@ jobs:
         run: python scripts/build_openbot_zip.py
       - name: Verify the generated ZIP against source
         run: python scripts/validate_team.py --archive dist/OpenBot-Reverse-Engineering-Anything.zip
-      - name: Check public C signatures in the packaged Notes fixtures
+      - name: Check public C signatures and build directory reproducibility in the packaged Notes fixtures
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends abigail-tools

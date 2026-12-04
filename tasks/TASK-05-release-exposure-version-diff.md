@@ -40,6 +40,10 @@ Aster inventories each ZIP with `inspect_artifact`, then supplies both complete 
 
 Sable records one packaging verdict per row. Themis checks both input hashes and independently reads the inventories before opening Aster's report. As a control, comparing the baseline parent with itself should yield zero deltas. A missing candidate inventory leaves the four cases unverified. These ZIPs exercise packaging only. Signing and hardening require separate inputs.
 
+### Rebuild the Notes ELF from two directories
+
+For the optional native rebuild case, ask Flint to run the build directory comparison in his Notes ABI reference. Use the reviewed sources and `rebuild-paths.sh` from the same import. Sable records the two source hashes, toolchain, build flags, whole ELF hashes, and the compilation directory stored in each build. Compare the original whole files first. Themis repeats the comparisons and checks the named public signature in both mapped builds. The expected changed-source control retains that signature while changing the machine code. Record separate verdicts for byte equality and signature coverage.
+
 ### Diagnose a ZIP rebuild mismatch
 
 When two builds from the same declared inputs produce different ZIP hashes, compare the whole archives and the selected member separately. Generate the single-entry practice archives with `python imported/make_release_pair.py --rebuilds task05-rebuilds`. Sable's ZIP rebuild reference gives the commands and expected results. The date-only control changes two header bytes while preserving every member byte. The content control changes a value without changing its length. Themis independently maps differing offsets to the local and central headers before accepting a date-only explanation. Record the whole-artifact reproducibility result even when the member hashes agree.

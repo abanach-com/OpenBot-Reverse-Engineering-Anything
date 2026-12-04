@@ -70,6 +70,52 @@ class NotesAbiTests(unittest.TestCase):
     def compare(self, baseline, candidate):
         return self.tool("abidiff", "--no-default-suppression", baseline, candidate, check=False)
 
+    def test_build_directory_reproducibility(self):
+        with ZipFile(BUNDLE) as archive:
+            script = archive.read(f"{FIXTURES}/rebuild-paths.sh")
+        (self.work / "rebuild-paths.sh").write_bytes(script)
+        destination = self.work / "build results"
+        report = self.tool("bash", "rebuild-paths.sh", str(destination))
+        self.assertEqual(report.stdout.splitlines(), [
+            "Same directory, same source: identical",
+            "Different directories, same source: different",
+            "Mapped directories, same source: identical",
+            "Mapped directories, changed source: different",
+        ])
+        subprocess.run(["sha256sum", "--check", "--status", "SHA256SUMS"], cwd=destination, check=True)
+
+        def data(name):
+            return (destination / name).read_bytes()
+
+        self.assertEqual(data("left/notes.c"), data("right/notes.c"))
+        self.assertEqual(data("left/repeat.so"), data("left/plain.so"))
+        self.assertNotEqual(data("left/plain.so"), data("right/plain.so"))
+        self.assertEqual(data("left/plain.text"), data("right/plain.text"))
+        build_ids = []
+        for directory in ("left", "right"):
+            notes = (destination / directory / "plain.notes").read_text()
+            build_id = next(line for line in notes.splitlines() if "Build ID:" in line)
+            build_ids.append(build_id.split("Build ID:")[1].strip())
+        self.assertNotEqual(*build_ids)
+
+        expected_dirs = {
+            "left/plain": destination / "left", "right/plain": destination / "right",
+            "left/mapped": "/_/notes", "right/mapped": "/_/notes", "control/mapped": "/_/notes",
+        }
+        for build, expected in expected_dirs.items():
+            with self.subTest(build=build):
+                dwarf = (destination / f"{build}.dwarf").read_text()
+                comp_dirs = [line for line in dwarf.splitlines() if "DW_AT_comp_dir" in line]
+                self.assertEqual(len(comp_dirs), 1)
+                self.assertTrue(comp_dirs[0].endswith(f": {expected}"), comp_dirs[0])
+        for directory in ("left", "right", "control"):
+            self.assertEqual(self.read_types(destination / directory / "mapped.so"), (INT, INT))
+        self.assertEqual(data("left/mapped.so"), data("right/mapped.so"))
+        self.assertNotEqual(data("left/notes.c"), data("control/notes.c"))
+        self.assertNotEqual(data("left/mapped.so"), data("control/mapped.so"))
+        self.assertNotEqual(data("left/mapped.text"), data("control/mapped.text"))
+        self.assertEqual(self.compare(destination / "left/mapped.so", destination / "control/mapped.so").returncode, 0)
+
     def test_self(self):
         self.assertEqual(self.read_types("baseline.so"), (INT, INT))
         self.assertEqual(self.compare("baseline.so", "baseline.so").returncode, 0)

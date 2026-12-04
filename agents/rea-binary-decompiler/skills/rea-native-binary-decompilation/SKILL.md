@@ -21,4 +21,6 @@ See [Native inventory reference](references/native-inventory.md).
 
 For a public C interface, use the [Notes ABI exercise](references/notes-abi.md) to compare one named export across two Linux ELF releases. Obtain its parameter and return types from each build before interpreting the comparison. If a declaration is missing, record the export name and leave the signature unverified.
 
+For a build directory discrepancy, [rebuild the Notes fixture](references/notes-abi.md#rebuild-the-same-source-in-two-directories) and give Sable and Themis the original and path-mapped pairs for independent checks.
+
 For a second reading of the platform header, give Themis the admitted ELF and the same release digest. From Flint’s imported workspace the operator can run `python imported/read_elf_header.py release.elf --sha256 EXPECTED_SHA256` using [pyelftools 0.33](https://github.com/eliben/pyelftools/tree/v0.33). The helper returns the declared machine, object type, bit width and byte order. It reads the header without loading the target. A digest mismatch or an unreadable header leaves the platform check open.

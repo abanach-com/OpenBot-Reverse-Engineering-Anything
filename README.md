@@ -44,6 +44,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a team with the CycloneDX dependency exercise.** Copy Flint's `notes-abi/` directory into his imported workspace. Merge the Flint and Themis skills and Orion's TASK-01 template. The [Notes C library exercise](agents/rea-binary-decompiler/skills/rea-native-binary-decompilation/references/notes-abi.md) checks whether an exported function kept its parameter type across two builds.
 
+**Updating a team with the Notes C library exercise.** Add `rebuild-paths.sh` beside Flint's three imported C files. Update the Flint, Sable and Themis skills and Orion's TASK-05 template. The [build directory comparison](agents/rea-binary-decompiler/skills/rea-native-binary-decompilation/references/notes-abi.md#rebuild-the-same-source-in-two-directories) checks whether the same source produces identical library bytes while retaining the public function's type information.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.
