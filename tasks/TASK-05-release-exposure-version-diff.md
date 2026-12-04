@@ -64,6 +64,8 @@ For a supplied `.whl`, Orion gives Aster its original filename, digest and targe
 
 If the plan includes file integrity, Aster adds `--check-record` and reports the result separately from identity and interpreter compatibility. The public sample has 22 checked files. Themis verifies the archive and row lists in both directions and checks a selected member's hash and size independently. In the synthetic controls, a same-length edit with the old hash gives `hash-mismatch`, an unlisted file gives `missing-row`, and a listed file absent from the archive gives `missing-file`.
 
+If the project promises local Python source for a named command, supply its case-sensitive name and ask Aster to add `--console-script NAME`. Give Themis the declaration and matching member to verify independently. With the synthetic Notes command, dropping its source and regenerating RECORD gives `record.status=match` and `console_script.status=no-source-member`. For a target provided by a dependency or native extension, carry runtime availability as unverified.
+
 ### Review a supplied release
 
 1. Freeze applicable checks and artifact identities. For the selected PE fixture, use `inspect_pe_certificates` and `inspect_binary_hardening` for signing table and requested hardening metadata. For an admitted Electron executable, optionally read explicitly required fuse metadata with `inspect_electron_fuses`.

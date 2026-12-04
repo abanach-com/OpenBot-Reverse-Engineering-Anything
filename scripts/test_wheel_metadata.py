@@ -19,6 +19,8 @@ MEMBER = "demo_notes-1.0.dist-info/METADATA"
 HEADERS = "Metadata-Version: 2.4\nName: Demo.Notes\nVersion: 1.0.0\n"
 
 
+ENTRY_POINTS = "demo_notes-1.0.dist-info/entry_points.txt"
+COMMAND = b"[console_scripts]\nDemo-Notes = demo_notes.cli : main [export]\n"
 RECORD = "demo_notes-1.0.dist-info/RECORD"
 NOTE = "demo_notes/note, example.txt"
 
@@ -212,6 +214,65 @@ class WheelMetadataTests(unittest.TestCase):
                     else:
                         wheel.writestr(member, data)
                 result = self.call("3.12.0", "--check-record")
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+
+    def write_console_wheel(self, modules=(), declarations=COMMAND):
+        files, _ = record_fixture()
+        if declarations is not None:
+            files[ENTRY_POINTS] = declarations
+        for path in modules:
+            files[path] = b"# Original data fixture.\n"
+        rows = [record_row(path, data) for path, data in files.items()]
+        self.write_record_wheel(files, [*rows, (RECORD, "", "")])
+
+    def test_console_source_locations_and_consistent_record(self):
+        for path in ("demo_notes/cli.py", "demo_notes/cli/__init__.py",
+                     "demo_notes-1.0.data/purelib/demo_notes/cli.py",
+                     "demo_notes-1.0.data/platlib/demo_notes/cli/__init__.py"):
+            with self.subTest(path=path):
+                self.write_console_wheel([path])
+                digest = hashlib.sha256(self.wheel.read_bytes()).hexdigest()
+                report = self.report("3.12", "--sha256", digest, "--check-record", "--console-script", "Demo-Notes")
+                self.assertEqual(report["record"]["status"], "match")
+                self.assertEqual(report["console_script"], {
+                    "name": "Demo-Notes", "declaration_member": ENTRY_POINTS,
+                    "target": "demo_notes.cli:main", "source_member": path, "status": "source-present",
+                })
+
+    def test_console_source_omitted_from_rebuilt_record(self):
+        for modules, expected in ((["demo_notes/cli.py"], "source-present"), ([], "no-source-member")):
+            with self.subTest(expected=expected):
+                self.write_console_wheel(["demo_notes/__init__.py", *modules])
+                report = self.report("3.12", "--check-record", "--console-script", "Demo-Notes")
+                self.assertEqual(report["record"]["status"], "match")
+                self.assertEqual(report["console_script"]["status"], expected)
+
+    def test_native_or_non_import_location_has_no_python_source_match(self):
+        self.write_console_wheel(["demo_notes/cli.pyd", "demo_notes-1.0.data/scripts/demo_notes/cli.py"])
+        result = self.report("3.12", "--console-script", "Demo-Notes")["console_script"]
+        self.assertEqual(result["status"], "no-source-member")
+        self.assertIsNone(result["source_member"])
+        self.assertNotIn("console_script", self.report())
+
+    def test_console_script_requires_named_group_and_case(self):
+        for declarations in (None, b"[DEFAULT]\nDemo-Notes=demo:main\n[console_scripts]\n",
+                             b"[gui_scripts]\nDemo-Notes=demo:main\n", COMMAND.replace(b"Demo-Notes", b"demo-notes")):
+            with self.subTest(declarations=declarations):
+                self.write_console_wheel(declarations=declarations)
+                result = self.report("3.12", "--console-script", "Demo-Notes")["console_script"]
+                self.assertEqual(result["status"], "undeclared")
+
+    def test_ambiguous_or_unusable_console_declarations(self):
+        for modules, data in (
+            (["demo_notes/cli.py", "demo_notes/cli/__init__.py"], COMMAND),
+            ([], COMMAND + b"Demo-Notes = other:main\n"),
+            ([], COMMAND.replace(b"cli : main", b"cli")),
+            ([], COMMAND.replace(b"[export]", b"[unfinished")),
+            ([], b"\xff"), ([], b"x" * (256 * 1024 + 1)),
+        ):
+            with self.subTest(modules=modules, declaration_size=len(data)):
+                self.write_console_wheel(modules, data)
+                result = self.call("3.12", "--console-script", "Demo-Notes")
                 self.assertEqual((result.returncode, result.stdout), (2, ""))
 
     def test_metadata_only_wheel_preserves_default_behavior(self):

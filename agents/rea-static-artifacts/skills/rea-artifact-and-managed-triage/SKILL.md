@@ -23,4 +23,6 @@ For installed npm packages in a supplied ZIP, follow [the Syft and CycloneDX wor
 
 For a supplied Python wheel, follow the [wheel metadata check](references/wheel-metadata.md). Give Themis the original filename, wheel digest, metadata member, two identity checks and the verdict for the agreed Python version. When package contents are in scope, use the [RECORD check](references/wheel-metadata.md#check-files-against-record) and report the file count or the first discrepancy.
 
+When the release promises Python source for a named console command, give Themis the exact declaration and matching member from the [console script check](references/wheel-metadata.md#locate-the-source-for-a-console-command). Record the result alongside the RECORD verdict.
+
 See [Package inventory reference](references/package-inventory.md).

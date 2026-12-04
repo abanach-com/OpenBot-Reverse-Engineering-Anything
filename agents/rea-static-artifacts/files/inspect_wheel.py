@@ -1,7 +1,8 @@
-"""Check wheel metadata and optional RECORD integrity offline for https://github.com/nightly-labs/openbot."""
+"""Inspect wheel metadata, RECORD integrity and console script source offline for https://github.com/nightly-labs/openbot."""
 
 import argparse
 import base64
+import configparser
 import csv
 import hashlib
 import io
@@ -37,6 +38,16 @@ def header(message, name, *, optional=False):
     return value
 
 
+def read_metadata_file(wheel, member):
+    if member.file_size > MAX_METADATA:
+        raise ValueError("Metadata file exceeds 256 KiB.")
+    with wheel.open(member) as stream:
+        data = stream.read(MAX_METADATA + 1)
+    if len(data) != member.file_size:
+        raise ValueError("Incomplete metadata file.")
+    return data
+
+
 def read_metadata(snapshot):
     with ZipFile(io.BytesIO(snapshot)) as wheel:
         members = [entry for entry in wheel.infolist()
@@ -44,12 +55,9 @@ def read_metadata(snapshot):
         if len(members) != 1:
             raise ValueError("Expected exactly one top-level .dist-info/METADATA member.")
         member = members[0]
-        if member.file_size > MAX_METADATA or member.compress_type not in (ZIP_STORED, ZIP_DEFLATED):
-            raise ValueError("Metadata exceeds the size limit or uses unsupported compression.")
-        with wheel.open(member) as stream:
-            payload = stream.read(MAX_METADATA + 1)
-        if len(payload) != member.file_size:
-            raise ValueError("Incomplete or oversized METADATA.")
+        if member.compress_type not in (ZIP_STORED, ZIP_DEFLATED):
+            raise ValueError("Unsupported METADATA compression.")
+        payload = read_metadata_file(wheel, member)
     message = BytesHeaderParser().parsebytes(payload)
     if message.defects:
         raise ValueError("Malformed METADATA header block.")
@@ -63,10 +71,10 @@ def check_relative_path(name):
         raise ValueError("Unsupported wheel member path.")
 
 
-def record_inventory(wheel):
+def wheel_inventory(wheel):
     entries = wheel.infolist()
     if len(entries) > MAX_ENTRIES or sum(e.file_size for e in entries) > MAX_WHEEL:
-        raise ValueError("Wheel exceeds the RECORD inspection limits.")
+        raise ValueError("Wheel exceeds the member inspection limits.")
     files = {}
     seen = set()
     for entry in entries:
@@ -88,13 +96,8 @@ def record_inventory(wheel):
 
 
 def record_rows(wheel, member):
-    if member.file_size > MAX_METADATA:
-        raise ValueError("RECORD exceeds 256 KiB.")
     rows = {}
-    with wheel.open(member) as stream:
-        data = stream.read(MAX_METADATA + 1)
-    if len(data) != member.file_size:
-        raise ValueError("Incomplete RECORD.")
+    data = read_metadata_file(wheel, member)
     try:
         table = csv.reader(io.StringIO(data.decode("utf-8"), newline=""), strict=True)
         for row in table:
@@ -116,7 +119,7 @@ def mismatch(reason, name):
 
 def check_record(snapshot, record_name):
     with ZipFile(io.BytesIO(snapshot)) as wheel:
-        files = record_inventory(wheel)
+        files = wheel_inventory(wheel)
         if record_name not in files:
             raise ValueError("The metadata directory has no RECORD file.")
         rows = record_rows(wheel, files[record_name])
@@ -158,7 +161,55 @@ def check_record(snapshot, record_name):
             "excluded_signatures": sorted(files.keys() & signatures)}
 
 
-def inspect_wheel(path, python_version, expected_digest, *, verify_record=False):
+def console_target(value):
+    # Legacy extras qualify dependencies. They do not change the module name.
+    reference, bracket, extras = value.partition("[")
+    if bracket:
+        extra = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
+        if not re.fullmatch(rf"\s*{extra}(?:\s*,\s*{extra})*\s*\]", extras):
+            raise ValueError("Unsupported console script extras.")
+    module, _, attribute = reference.partition(":")
+    module, attribute = module.strip(), attribute.strip()
+    if not all(part.isidentifier() for part in (*module.split("."), *attribute.split("."))):
+        raise ValueError("Expected a console script target of the form module:callable.")
+    return module, attribute
+
+
+def check_console_script(snapshot, folder, command):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", command):
+        raise ValueError("Supply a console script name of 1 to 128 letters, digits, dots, dashes or underscores.")
+    declaration = f"{folder}.dist-info/entry_points.txt"
+    report = {"name": command, "declaration_member": declaration, "status": "undeclared"}
+    with ZipFile(io.BytesIO(snapshot)) as wheel:
+        files = wheel_inventory(wheel)
+        if declaration not in files:
+            return report
+        data = read_metadata_file(wheel, files[declaration])
+    # Each section is its own entry point group, including one named DEFAULT.
+    groups = configparser.ConfigParser(delimiters=("=",), interpolation=None, default_section=None)
+    groups.optionxform = str
+    try:
+        groups.read_string(data.decode("utf-8"))
+    except (UnicodeError, configparser.Error):
+        raise ValueError("Malformed entry_points.txt.") from None
+    if not groups.has_option("console_scripts", command):
+        return report
+    module, attribute = console_target(groups.get("console_scripts", command))
+    stem = module.replace(".", "/")
+    matches = [
+        prefix + stem + suffix
+        for prefix in ("", f"{folder}.data/purelib/", f"{folder}.data/platlib/")
+        for suffix in (".py", "/__init__.py")
+        if prefix + stem + suffix in files
+    ]
+    if len(matches) > 1:
+        raise ValueError("Multiple source members match the console script target.")
+    report.update(target=f"{module}:{attribute}", source_member=matches[0] if matches else None,
+                  status="source-present" if matches else "no-source-member")
+    return report
+
+
+def inspect_wheel(path, python_version, expected_digest, *, verify_record=False, console_script=None):
     if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", python_version):
         raise ValueError("Supply a final Python version such as 3.12.0.")
     target = Version(python_version)
@@ -203,6 +254,8 @@ def inspect_wheel(path, python_version, expected_digest, *, verify_record=False)
     }
     if verify_record:
         report["record"] = check_record(snapshot, member.removesuffix("METADATA") + "RECORD")
+    if console_script is not None:
+        report["console_script"] = check_console_script(snapshot, folder, console_script)
     return report
 
 
@@ -212,9 +265,11 @@ def main():
     parser.add_argument("--python", required=True, help="target interpreter version")
     parser.add_argument("--sha256", help="expected SHA-256 of the supplied wheel")
     parser.add_argument("--check-record", action="store_true", help="compare wheel members with RECORD")
+    parser.add_argument("--console-script", metavar="NAME", help="locate the declared command's Python source member")
     args = parser.parse_args()
     try:
-        report = inspect_wheel(args.wheel, args.python, args.sha256, verify_record=args.check_record)
+        report = inspect_wheel(args.wheel, args.python, args.sha256, verify_record=args.check_record,
+                               console_script=args.console_script)
     except (InvalidWheelFilename, InvalidName, InvalidVersion, InvalidSpecifier):
         parser.exit(2, "Unverified: invalid wheel identity or Python version specifier.\n")
     except (BadZipFile, OSError, RuntimeError, EOFError, zlib.error):

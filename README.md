@@ -48,6 +48,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.14.0.** Copy Linden's `notes.html` and `check_notes_ui.py`, merge the Linden and Themis skills, and update Orion's TASK-06 template. The Notes fixture now checks where keyboard focus lands after closing the details dialog with Escape. [Dialog focus exercise](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#dialog-focus-after-escape).
 
+**Updating from v1.15.0.** Update Aster's `inspect_wheel.py`, merge the Aster and Themis skills, and update Orion's TASK-05 template. Aster can now check whether a release ships the Python source for a named console command. [Wheel command exercise](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/wheel-metadata.md#locate-the-source-for-a-console-command).
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

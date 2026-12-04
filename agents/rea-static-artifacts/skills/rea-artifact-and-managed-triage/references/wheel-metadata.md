@@ -44,3 +44,25 @@ Expect `record.status` to be `match`, with 22 files checked and no excluded sign
 A mismatch reports the first discrepancy and its path. Exit code 0 means the JSON is ready to read, including a possible mismatch. Unsupported or ambiguous input produces exit code 2 with no verdict. This check supports stored or deflated regular files with declared sizes and SHA-256, SHA-384 or SHA-512 digests in unpadded URL-safe Base64. It accepts at most 2,048 archive entries and CSV rows, a 256 KiB RECORD, 8 MiB per file and 32 MiB total uncompressed. The checker reads member bytes in memory and writes no extracted files.
 
 For an independent check, Themis compares the wheel's regular-file list with the CSV paths in both directions. For a disputed row, read its member from the same wheel, count its bytes, hash them using the named algorithm and encode the digest with URL-safe Base64 with trailing padding removed. Preserve the wheel digest, member path, declared value and measured value. A match establishes consistency with a declaration inside the wheel. Publisher identity requires independent provenance evidence.
+
+## Locate the source for a console command
+
+Use `--console-script NAME` when a release promises a named command with Python source in the wheel. Freeze the exact command name and the release requirement before checking. Entry point names are case-sensitive. Read the selected wheel as data with the same trusted interpreter used for the identity check. [PyPA entry points](https://github.com/python/packaging.python.org/blob/585cc8c019b905dc50e03a331ad45a0b1e6d3bac/source/specifications/entry-points.rst).
+
+For a public control, obtain the wheel for pip 25.0.1 and compare its SHA-256 with the published digest. From Aster's workspace run the following command offline. [PyPI release file metadata](https://pypi.org/pypi/pip/25.0.1/json).
+
+```sh
+python -IB imported/inspect_wheel.py pip-25.0.1-py3-none-any.whl --python 3.12.0 --sha256 c46efd13b6aa8279f33f2864459c8ce587ea6a1a59ee20de055868d8f7688f7f --check-record --console-script pip
+```
+
+Expect `record.status` to be `match` with 437 checked files. In `pip-25.0.1.dist-info/entry_points.txt` the `pip` command declares `pip._internal.cli.main:main`. The console report gives `source-present` and the member `pip/_internal/cli/main.py`. Themis can independently read the named section and look up that member in the ZIP directory.
+
+The reader checks the named module as a `.py` file or a package's `__init__.py`, at the wheel root and in the matching `.data/purelib/` and `.data/platlib/` directories. [Wheel installation layout](https://packaging.python.org/en/latest/specifications/binary-distribution-format/).
+
+| Console result | Interpretation |
+| --- | --- |
+| `source-present` | One source path matches. Loading the module, resolving the callable and executing the command are outside this check. |
+| `no-source-member` | The command is declared and no matching source path was found. This fails a requirement to ship that Python source. A native, generated or dependency-provided target leaves runtime availability unverified. |
+| `undeclared` | The metadata directory has no entry point file, or the exact command is absent from its `console_scripts` group. |
+
+Read the JSON verdicts even when the process exits successfully. An ambiguous source match, unreadable declaration file or unsupported target syntax exits with code 2 and leaves the check unverified. For the packaged regression test, compare the two synthetic Notes wheels in `scripts/test_wheel_metadata.py`. After omission of the command's source and regeneration of `RECORD`, the file integrity check still succeeds and the console check reports `no-source-member`.
