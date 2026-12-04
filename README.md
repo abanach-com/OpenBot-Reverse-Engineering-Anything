@@ -54,6 +54,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.17.0.** Copy the new `notes-proto/json-name/` directory beside Delta's existing Notes schemas. Merge the Delta and Themis skills and Orion's TASK-04 template. The exercise checks which fields survive when old and new readers exchange binary Protobuf or JSON. [Notes JSON name exercise](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/references/protobuf-diff.md#read-a-renamed-json-field).
 
+**Updating from v1.18.0.** Update Orion's `make_release_pair.py` and TASK-05 template, and merge the Sable and Themis skills. The new exercise shows how sorting an explicit list of files can restore a byte-identical TAR. [GNU tar file-list exercise](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/references/tar-order.md).
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

@@ -19,6 +19,8 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 
 For two builds of the same ZIP, follow the [ZIP rebuild comparison](references/zip-rebuilds.md). Use the packaged member reader to record both archive digests and the digests of the selected file. Attribute a container difference only where the header or member evidence accounts for it.
 
+For a TAR built from an explicit file list, record the input order and verify whether sorting it restores the baseline bytes. Use Orion's original Notes archives to check the diagnosis. [TAR file-list exercise](references/tar-order.md).
+
 For Flint's TASK-05 Notes rebuilds, confirm the input file hashes and compare the complete ELF files. Use the recorded compilation directories, build IDs and `.text` bytes to investigate differences. Record the result after mapping both physical directories to the same logical path, together with the compiler version and flags. Limit the conclusion to the build conditions tested.
 
 See [Release audit reference](references/release-audit.md).
