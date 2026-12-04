@@ -40,6 +40,10 @@ Aster inventories each ZIP with `inspect_artifact`, then supplies both complete 
 
 Sable records one packaging verdict per row. Themis checks both input hashes and independently reads the inventories before opening Aster's report. As a control, comparing the baseline parent with itself should yield zero deltas. A missing candidate inventory leaves the four cases unverified. These ZIPs exercise packaging only. Signing and hardening require separate inputs.
 
+### Diagnose a ZIP rebuild mismatch
+
+When two builds from the same declared inputs produce different ZIP hashes, compare the whole archives and the selected member separately. Generate the single-entry practice archives with `python imported/make_release_pair.py --rebuilds task05-rebuilds`. Sable's ZIP rebuild reference gives the commands and expected results. The date-only control changes two header bytes while preserving every member byte. The content control changes a value without changing its length. Themis independently maps differing offsets to the local and central headers before accepting a date-only explanation. Record the whole-artifact reproducibility result even when the member hashes agree.
+
 ### Check the component inventory
 
 If the scope includes a software bill of materials, ask Mira for a separate declaration review. In this example Mira’s workspace includes `baseline.cdx.json` and `candidate.cdx.json`, already bound to the generated ZIPs. Give her both archive digests. Expect `sample-renderer` to move from 1.0 to 1.1 and from MIT to Apache-2.0. The candidate adds `sample-formatter` with its license unspecified. Themis can verify the exact rows independently. Sable records any decision that requires the missing declaration as pending.

@@ -17,6 +17,8 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 3. Give each finding its policy requirement, check ID if provided, artifact digest, observed status, coverage and a release remediation. Keep declared signer information separate from verified trust or authenticity.
 4. Suppress sensitive values and raw material. If input fails sanitization, pause that branch and request a clean copy. Route integrity contradictions for review with unknown status.
 
+For two builds of the same ZIP, follow the [ZIP rebuild comparison](references/zip-rebuilds.md). Use the packaged member reader to record both archive digests and the digests of the selected file. Attribute a container difference only where the header or member evidence accounts for it.
+
 See [Release audit reference](references/release-audit.md).
 
 When a release requires signed build provenance, use the [offline provenance exercise](references/offline-provenance.md). Check the supplied artifact against an independently agreed signer and source policy. Give Themis the exact inputs and policy for a second check.

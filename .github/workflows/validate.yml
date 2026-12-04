@@ -31,6 +31,8 @@ jobs:
         run: python scripts/build_openbot_zip.py
       - name: Verify the generated ZIP against source
         run: python scripts/validate_team.py --archive dist/OpenBot-Reverse-Engineering-Anything.zip
+      - name: Test the packaged ZIP rebuild controls
+        run: python -B scripts/test_zip_rebuilds.py
       - name: Test the packaged Protobuf schemas
         shell: bash
         run: |
