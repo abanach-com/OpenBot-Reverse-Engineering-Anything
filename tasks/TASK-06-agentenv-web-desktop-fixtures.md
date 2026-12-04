@@ -34,6 +34,7 @@ The values below are synthetic examples. When adapting this task to an approved 
 - In the web sample, Save exposes the text `Saved` under the status role. The hidden-status control keeps the message visible but removes it from the accessibility tree. Both variants complete two Save/Reset cycles with zero page requests.
 - From a fresh web page, Tab, Tab and Shift+Tab focus Save, Reset and Save in order. Enter adds exactly `Note 2` and exposes the Saved status. Tab and Enter on Reset restore the starting list.
 - Repeat on the two in-memory controls. With Save removed from the tab order, Tab lands on Reset. With Enter cancelled on Save, focus reaches Save but the list stays at one note. In each control a subsequent click adds the note. Record the focused button and the visible result independently.
+- Open Note details from the keyboard. Focus starts on Close. After Escape, verify that the dialog is hidden, the status reads `Details closed`, and focus returns to Note details. Repeat with the control that redirects focus to Reset. Record the actual focused button even when the visible outcomes match.
 - QA can recheck both fixtures using local synthetic state without external services or raw recorded traffic.
 
 ## Upstream references

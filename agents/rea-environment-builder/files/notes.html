@@ -12,12 +12,24 @@
     <p id="count">1 note</p>
     <button id="save" type="button">Save</button>
     <button id="reset" type="button">Reset</button>
+    <button id="details" type="button">Note details</button>
     <p role="status" id="feedback"></p>
+    <dialog aria-labelledby="details-title">
+      <h2 id="details-title">Note details</h2>
+      <p>Example is the first note in this list.</p>
+      <form method="dialog"><button autofocus>Close</button></form>
+    </dialog>
   </main>
   <script>
     const notes = document.querySelector("#notes");
     const count = document.querySelector("#count");
     const feedback = document.querySelector("#feedback");
+    const dialog = document.querySelector("dialog");
+
+    document.querySelector("#details").addEventListener("click", () => dialog.showModal());
+    dialog.addEventListener("close", () => {
+      feedback.textContent = "Details closed";
+    });
 
     document.querySelector("#save").addEventListener("click", () => {
       const item = document.createElement("li");

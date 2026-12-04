@@ -105,6 +105,40 @@ class NotesUITest(unittest.TestCase):
         self.assert_saved_state()
         expect(self.main).to_match_aria_snapshot(SAVED_STATUS)
 
+    def open_details_with_keyboard(self):
+        opener = self.main.get_by_role("button", name="Note details", exact=True)
+        for button in (self.save, self.reset, opener):
+            self.page.keyboard.press("Tab")
+            expect(button).to_be_focused()
+        self.page.keyboard.press("Enter")
+        # A modal makes the rest of the page inert. Locate it from the page.
+        dialog = self.page.get_by_role("dialog", name="Note details", exact=True)
+        expect(dialog).to_be_visible()
+        expect(dialog.get_by_role("button", name="Close", exact=True)).to_be_focused()
+        return opener
+
+    def dismiss_details_with_escape(self):
+        self.page.keyboard.press("Escape")
+        expect(self.page.locator("dialog")).to_be_hidden()
+        status = self.main.get_by_role("status")
+        expect(status).to_have_text("Details closed")
+        expect(status).to_be_visible()
+
+    def test_escape_returns_focus_to_details_button(self):
+        opener = self.open_details_with_keyboard()
+        self.dismiss_details_with_escape()
+        expect(opener).to_be_focused()
+
+    def test_closed_dialog_can_still_send_focus_to_wrong_button(self):
+        opener = self.open_details_with_keyboard()
+        self.page.locator("dialog").evaluate("""dialog => dialog.addEventListener("close", () => {
+            document.querySelector("#reset").focus();
+        }, {once: true})""")
+        self.dismiss_details_with_escape()
+        expect(self.reset).to_be_focused()
+        with self.assertRaises(AssertionError):
+            expect(opener).to_be_focused(timeout=500)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

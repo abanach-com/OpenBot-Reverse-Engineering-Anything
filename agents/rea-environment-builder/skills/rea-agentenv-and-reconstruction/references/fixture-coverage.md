@@ -119,7 +119,7 @@ In the directory containing the two reviewed files, run the bundled check. The t
 python -B check_notes_ui.py
 ```
 
-Expect five passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+Expect seven passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
 
 ### Keyboard checks
 
@@ -132,6 +132,12 @@ Start each case with a fresh page showing only `Example`. Send keys through the 
 | Save cancels Enter's default action | Same keys as the original through Enter | Focus visits Save, Reset, Save. Enter leaves one note and no Saved message. |
 
 After recording the keyboard observations in each altered fixture, click Save as a control. Both clicks must add the note and expose the status. Give QA the focus sequence, list contents and page request count for each case.
+
+### Dialog focus after Escape
+
+From a fresh page, press Tab three times to reach Note details, then press Enter. The dialog opens with focus on Close. Press Escape. Confirm that the dialog is hidden, the visible status reads `Details closed`, and Note details has keyboard focus again.
+
+In the control, an in-memory close handler focuses Reset. Both variants close the dialog and show the same status. The focus assertion must fail on the control, and Reset must actually have focus. Report the focused button along with the visible outcome. In this fixture, the original opener remains available throughout. [W3C modal dialog keyboard interaction](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboard-interaction) · [Web Platform Tests for focus after closing a dialog](https://github.com/web-platform-tests/wpt/blob/fd8f390197e119689114a49aa8e29fa2d94bbbcd/html/semantics/interactive-elements/the-dialog-element/focus-after-close.html).
 
 Sources. [export_environment_bundle schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/environmentToolContracts.ts#L11), [compare_web_screenshots schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/browserToolContracts.ts#L350), and [REA AgentEnv documentation](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/agent-environments.md).
 
