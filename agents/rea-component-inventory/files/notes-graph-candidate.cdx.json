@@ -37,7 +37,26 @@
             "id": "MIT"
           }
         }
-      ]
+      ],
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSD-3-Clause"
+            }
+          },
+          {
+            "license": {
+              "id": "MIT"
+            }
+          },
+          {
+            "license": {
+              "id": "Apache-2.0"
+            }
+          }
+        ]
+      }
     },
     {
       "type": "library",

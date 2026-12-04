@@ -50,6 +50,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.15.0.** Update Aster's `inspect_wheel.py`, merge the Aster and Themis skills, and update Orion's TASK-05 template. Aster can now check whether a release ships the Python source for a named console command. [Wheel command exercise](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/wheel-metadata.md#locate-the-source-for-a-console-command).
 
+**Updating from v1.16.0.** Update Mira's `compare_components.py`, both `notes-graph-*.cdx.json` fixtures, the Mira and Themis skills, and Orion's TASK-05 template. The [license evidence exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/component-diff.md#compare-observed-license-ids) shows a new observation in a component whose MIT declaration stays the same.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

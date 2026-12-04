@@ -62,3 +62,23 @@ Expect `changed` and one added target, `pkg:generic/storage@1.0.0`. In the basel
 A row containing just `ref` declares a leaf. The helper also accepts an explicit `dependsOn` array. A row containing only a provision relationship leaves dependency coverage unknown. Duplicate source rows, ambiguous identifiers and out-of-scope targets also leave the selected comparison unknown. Only a complete comparison has `added` and `removed` arrays. Exit code 0 means the report is available, including a possible unknown. Release binding errors stop the command before reporting a difference.
 
 The helper compares literal, unqualified package URLs with a type, name and version (up to 1,024 ASCII characters). It preserves case and percent escapes, so use the same spelling convention in both inventories. It reports direct declarations only. Transitive reachability, completeness of the producer's graph and installed package contents require independent evidence.
+
+## Compare observed license IDs
+
+Select a component by its exact versioned package URL when reviewing the license evidence recorded by two CycloneDX producers or two runs of a cataloger. The synthetic Notes inventories describe the same release bytes. Both list MIT in the renderer's component-level `licenses` field. The candidate also records Apache-2.0 under `evidence.licenses`. The two fields answer different questions. [CycloneDX 1.6 license evidence](https://github.com/CycloneDX/specification/blob/1.6.2/schema/bom-1.6.schema.json#L2212-L2215).
+
+Run the comparison from Mira's workspace. The example uses the SHA-256 of the fixture release. For other releases, obtain each digest independently.
+
+```sh
+python -IB imported/compare_components.py imported/notes-graph-baseline.cdx.json imported/notes-graph-candidate.cdx.json --baseline-sha256 e57bb3d508feb460cec5f21d3688fa53051d7537736ed1f5b1f0de42a41262a7 --candidate-sha256 e57bb3d508feb460cec5f21d3688fa53051d7537736ed1f5b1f0de42a41262a7 --license-evidence pkg:generic/renderer@1.0.0
+```
+
+Expect the renderer's declaration to be `unchanged`. The `license_evidence` result is `changed` with `Apache-2.0` in `added`. Read the candidate at `/components/0/evidence/licenses/2` to verify the observation. The report retains the original document hashes and every matching row pointer, including repeated mentions of an ID.
+
+| Edit to a copy of the candidate | Expected evidence result |
+| --- | --- |
+| Remove the Apache-2.0 observation, leaving MIT and BSD-3-Clause in reversed order | `unchanged` |
+| Omit the renderer's evidence block but keep its MIT declaration | `unknown` |
+| Replace one observation with a named license or expression | `unknown` |
+
+This optional check compares the set of literal `license.id` values. It covers a unique component at the root or in the top-level list. Local references and array order may change. Empty, missing, ambiguous or unsupported evidence leaves the comparison unknown and omits the change lists. Use schema-validated inputs for SPDX identifier validity. The check reads no license texts and compares no acknowledgement fields or expressions. A newly reported ID is a reason to inspect the package's notices or source before making a licensing decision.

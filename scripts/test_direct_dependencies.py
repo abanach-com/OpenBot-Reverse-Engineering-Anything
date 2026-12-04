@@ -1,4 +1,4 @@
-"""Check the direct-dependency exercise shipped to https://github.com/nightly-labs/openbot."""
+"""Check the packaged CycloneDX dependency and license evidence exercises for https://github.com/nightly-labs/openbot."""
 
 import hashlib
 import json
@@ -19,7 +19,7 @@ RENDERER = "pkg:generic/renderer@1.0.0"
 STORAGE = "pkg:generic/storage@1.0.0"
 
 
-class DirectDependencyTests(unittest.TestCase):
+class SelectedComponentTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -34,7 +34,7 @@ class DirectDependencyTests(unittest.TestCase):
                 for side in ("baseline", "candidate")
             )
 
-    def call(self, *, source=NOTES, digest=SUBJECT):
+    def call(self, *, source=NOTES, digest=SUBJECT, license_source=None):
         args = [sys.executable, "-B", "-I", "-S", str(self.helper)]
         for side, doc, sha in (("baseline", self.before, SUBJECT), ("candidate", self.after, digest)):
             path = self.root / f"{side}.json"
@@ -42,6 +42,8 @@ class DirectDependencyTests(unittest.TestCase):
             args.extend([str(path), f"--{side}-sha256", sha])
         if source is not None:
             args.extend(["--direct-dependencies", source])
+        if license_source is not None:
+            args.extend(["--license-evidence", license_source])
         return subprocess.run(args, capture_output=True, text=True, timeout=10)
 
     def report(self, **kwargs):
@@ -114,8 +116,66 @@ class DirectDependencyTests(unittest.TestCase):
         self.after["dependencies"].append(self.after["dependencies"][2])
         self.assert_unknown(self.report(), "missing or ambiguous dependency row")
 
+    def test_added_and_removed_license_evidence(self):
+        report = self.report(license_source=RENDERER)
+        renderer = next(row for row in report["components"] if row["name"] == "renderer")
+        self.assertEqual(renderer["licenses"], "unchanged")
+        self.assertEqual(report["direct_dependencies"]["source_purl"], NOTES)
+        self.assertEqual(report["license_evidence"], {
+            "source_purl": RENDERER, "status": "changed", "added": ["Apache-2.0"], "removed": [],
+        })
+        evidence = report["candidate"]["license_evidence"]
+        self.assertEqual(evidence["component_pointer"], "/components/0")
+        self.assertEqual(evidence["observed_ids"]["Apache-2.0"], ["/components/0/evidence/licenses/2"])
+        self.before, self.after = self.after, self.before
+        self.assertEqual(self.report(license_source=RENDERER)["license_evidence"]["removed"], ["Apache-2.0"])
+
+    def test_license_evidence_uses_ids_and_retains_each_pointer(self):
+        rows = self.after["components"][0]["evidence"]["licenses"]
+        rows.pop()  # Remaining IDs are reordered relative to the baseline.
+        rows.append(deepcopy(rows[0]))
+        self.after["components"].reverse()
+        self.after["components"][1].pop("bom-ref")
+        report = self.report(source=None, license_source=RENDERER)
+        self.assertEqual(report["license_evidence"]["status"], "unchanged")
+        self.assertEqual(report["candidate"]["license_evidence"]["observed_ids"]["BSD-3-Clause"],
+                         ["/components/1/evidence/licenses/0", "/components/1/evidence/licenses/2"])
+
+    def test_missing_empty_or_unsupported_observations_leave_unknown(self):
+        component = self.after["components"][0]
+        for container in (None, {}, {"licenses": []}, {"licenses": "MIT"},
+                          {"licenses": [{"license": {"id": "MIT"}}, {"license": {"name": "Custom"}}]},
+                          {"licenses": [{"expression": "MIT OR BSD-3-Clause"}]}):
+            with self.subTest(container=container):
+                component.pop("evidence", None)
+                if container is not None:
+                    component["evidence"] = container
+                report = self.report(source=None, license_source=RENDERER)
+                self.assertEqual(report["license_evidence"], {"source_purl": RENDERER, "status": "unknown"})
+                self.assertIn("unknown", report["candidate"]["license_evidence"])
+
+    def test_license_evidence_requires_a_unique_versioned_component(self):
+        for other_purl in (RENDERER, NOTES):
+            with self.subTest(other_purl=other_purl):
+                self.after["components"][0]["purl"] = other_purl
+                self.after["components"][1]["purl"] = other_purl
+                report = self.report(source=None, license_source=RENDERER)
+                self.assertEqual(report["license_evidence"], {"source_purl": RENDERER, "status": "unknown"})
+        for kwargs in ({"license_source": "pkg:generic/renderer"}, {"license_source": RENDERER, "digest": "0"*64}):
+            run = self.call(source=None, **kwargs)
+            self.assertEqual((run.returncode, run.stdout), (2, ""))
+
+    def test_root_component_observations(self):
+        for doc in (self.before, self.after):
+            doc["metadata"]["component"]["evidence"] = doc["components"][0]["evidence"]
+        report = self.report(source=None, license_source=NOTES)
+        self.assertEqual(report["license_evidence"]["added"], ["Apache-2.0"])
+        self.assertEqual(report["baseline"]["license_evidence"]["component_pointer"], "/metadata/component")
+
     def test_scope_and_release_binding(self):
         default = self.report(source=None)
+        self.assertNotIn("license_evidence", default)
+        self.assertNotIn("license_evidence", default["candidate"])
         self.assertNotIn("direct_dependencies", default)
         self.assertNotIn("direct_dependencies", default["candidate"])
         for kwargs in ({"digest": "0"*64}, {"source": "pkg:generic/notes"}):

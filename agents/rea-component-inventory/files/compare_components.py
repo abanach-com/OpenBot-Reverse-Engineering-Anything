@@ -89,18 +89,27 @@ def document_id_counts(doc):
     return refs, purls
 
 
-def dependency_evidence(doc, source_purl):
-    """Resolve the selected source's outgoing row inside this one document."""
-    refs, purls = document_id_counts(doc)
+def component_locations(doc):
     components = [(f"/components/{i}", c) for i, c in enumerate(doc["components"])]
     root = doc.get("metadata", {}).get("component")
     if isinstance(root, dict):
         components.append(("/metadata/component", root))
+    return components
 
-    sources = [(pointer, c) for pointer, c in components if c.get("purl") == source_purl]
-    if len(sources) != 1 or purls[source_purl] != 1:
+
+def select_component(components, purls, source_purl):
+    if purls[source_purl] == 1:
+        for pointer, component in components:
+            if component.get("purl") == source_purl:
+                return pointer, component
+    return None, None
+
+
+def dependency_evidence(doc, source_purl, components, refs, purls):
+    """Resolve the selected source's outgoing row inside this one document."""
+    pointer, source = select_component(components, purls, source_purl)
+    if source is None:
         return {"unknown": "missing or ambiguous source PURL"}
-    pointer, source = sources[0]
     source_ref = source.get("bom-ref")
     evidence = {"component_pointer": pointer}
     if not isinstance(source_ref, str) or not source_ref or refs[source_ref] != 1:
@@ -131,17 +140,49 @@ def dependency_evidence(doc, source_purl):
     return {**evidence, "targets": [by_ref[ref] for ref in targets]}
 
 
-def compare_dependencies(source_purl, before, after):
-    result = {"source_purl": source_purl}
-    if "unknown" in before or "unknown" in after:
-        return {**result, "status": "unknown"}
-    left = {target["purl"] for target in before["targets"]}
-    right = {target["purl"] for target in after["targets"]}
-    return {**result, "status": "unchanged" if left == right else "changed",
+def license_id_evidence(source_purl, components, purls):
+    """Locate each observed license ID without substituting a component declaration."""
+    pointer, source = select_component(components, purls, source_purl)
+    if source is None:
+        return {"unknown": "missing or ambiguous source PURL"}
+    evidence = {"component_pointer": pointer}
+    container = source.get("evidence")
+    entries = container.get("licenses") if isinstance(container, dict) else None
+    if not isinstance(entries, list) or not entries:
+        return {**evidence, "unknown": "no usable evidence.licenses array"}
+
+    observations = {}
+    for index, entry in enumerate(entries):
+        row_pointer = f"{pointer}/evidence/licenses/{index}"
+        license_info = entry.get("license") if isinstance(entry, dict) else None
+        value = license_info.get("id") if isinstance(license_info, dict) else None
+        if (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]*", value)
+                or "name" in license_info or set(entry) != {"license"}):
+            return {**evidence, "unknown": "unsupported license observation", "row_pointer": row_pointer}
+        observations.setdefault(value, []).append(row_pointer)
+    return {**evidence, "observed_ids": observations}
+
+
+def compare_sets(source_purl, left, right):
+    return {"source_purl": source_purl, "status": "unchanged" if left == right else "changed",
             "added": sorted(right - left), "removed": sorted(left - right)}
 
 
-def inventory(path, release_hash, receipt=None, *, dependency_source=None):
+def compare_dependencies(source_purl, before, after):
+    if "unknown" in before or "unknown" in after:
+        return {"source_purl": source_purl, "status": "unknown"}
+    left = {target["purl"] for target in before["targets"]}
+    right = {target["purl"] for target in after["targets"]}
+    return compare_sets(source_purl, left, right)
+
+
+def compare_license_evidence(source_purl, before, after):
+    if "unknown" in before or "unknown" in after:
+        return {"source_purl": source_purl, "status": "unknown"}
+    return compare_sets(source_purl, before["observed_ids"].keys(), after["observed_ids"].keys())
+
+
+def inventory(path, release_hash, receipt=None, *, dependency_source=None, license_source=None):
     if not re.fullmatch(r"[a-fA-F0-9]{64}", release_hash):
         raise ValueError("expected a SHA-256 release digest")
     with path.open("rb") as stream:
@@ -172,8 +213,13 @@ def inventory(path, release_hash, receipt=None, *, dependency_source=None):
             "version": version if isinstance(version, str) and version.strip() else None,
             "licenses": licenses(item),
         })
-    if dependency_source is not None:
-        identity["direct_dependencies"] = dependency_evidence(doc, dependency_source)
+    if dependency_source is not None or license_source is not None:
+        components = component_locations(doc)
+        refs, purls = document_id_counts(doc)
+        if dependency_source is not None:
+            identity["direct_dependencies"] = dependency_evidence(doc, dependency_source, components, refs, purls)
+        if license_source is not None:
+            identity["license_evidence"] = license_id_evidence(license_source, components, purls)
     return identity, rows
 
 
@@ -243,9 +289,13 @@ def main():
                         help="also compare single SPDX expressions using packaging and license-expression")
     parser.add_argument("--direct-dependencies", metavar="PURL",
                         help="compare outgoing dependsOn declarations for one exact versioned package URL")
+    parser.add_argument("--license-evidence", metavar="PURL",
+                        help="compare observed license IDs for one exact versioned package URL")
     args = parser.parse_args()
     if args.direct_dependencies is not None and not supported_purl(args.direct_dependencies):
         parser.error("--direct-dependencies requires an unqualified, versioned package URL")
+    if args.license_evidence is not None and not supported_purl(args.license_evidence):
+        parser.error("--license-evidence requires an unqualified, versioned package URL")
     if args.spdx_logic and SPDX_PARSER is None:
         parser.exit(2, "--spdx-logic needs packaging and license-expression in the Python environment\n")
     inventories = {}
@@ -254,7 +304,7 @@ def main():
         try:
             report[side], inventories[side] = inventory(
                 getattr(args, side), getattr(args, side + "_sha256"), getattr(args, side + "_receipt"),
-                dependency_source=args.direct_dependencies,
+                dependency_source=args.direct_dependencies, license_source=args.license_evidence,
             )
         except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
             message = str(error) if type(error) is ValueError else "unreadable or invalid SBOM"
@@ -264,6 +314,11 @@ def main():
         report["scope"] += " and the selected component's declared direct dependencies"
         report["direct_dependencies"] = compare_dependencies(
             args.direct_dependencies, report["baseline"]["direct_dependencies"], report["candidate"]["direct_dependencies"]
+        )
+    if args.license_evidence is not None:
+        report["scope"] += " and the selected component's observed license IDs"
+        report["license_evidence"] = compare_license_evidence(
+            args.license_evidence, report["baseline"]["license_evidence"], report["candidate"]["license_evidence"]
         )
     print(json.dumps(report, indent=2))
 
