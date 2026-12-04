@@ -38,6 +38,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating a team with the ZIP rebuild exercise.** Update Linden's `check_notes_ui.py`, merge the Linden and Themis skills, and update Orion's TASK-06 template. The [keyboard checks](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#keyboard-checks) verify that someone can reach Save with Tab, activate it with Enter and reset the original Notes sample.
 
+**Updating a team with the Notes keyboard checks.** Update Aster's `inspect_wheel.py`, merge the Aster and Themis skills, and update Orion's TASK-05 template. The [wheel RECORD check](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/wheel-metadata.md#check-files-against-record) compares member names, byte counts and hashes with the wheel's own declarations.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

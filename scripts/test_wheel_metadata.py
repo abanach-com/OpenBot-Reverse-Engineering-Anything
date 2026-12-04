@@ -1,19 +1,44 @@
 """Exercise Aster's packaged wheel reader for https://github.com/nightly-labs/openbot."""
 
+import base64
+import csv
 import hashlib
+import io
 import json
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "dist/OpenBot-Reverse-Engineering-Anything.zip"
 MEMBER = "demo_notes-1.0.dist-info/METADATA"
 HEADERS = "Metadata-Version: 2.4\nName: Demo.Notes\nVersion: 1.0.0\n"
+
+
+RECORD = "demo_notes-1.0.dist-info/RECORD"
+NOTE = "demo_notes/note, example.txt"
+
+
+def record_row(path, data, algorithm="sha256"):
+    digest = hashlib.new(algorithm, data).digest()
+    encoded = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+    return (path, algorithm + "=" + encoded, str(len(data)))
+
+
+def record_fixture():
+    files = {
+        NOTE: b"alpha\n",
+        MEMBER: (HEADERS + "\n").encode(),
+        "demo_notes-1.0.dist-info/WHEEL": (
+            b"Wheel-Version: 1.0\nGenerator: fixture\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+        ),
+    }
+    rows = [record_row(path, data) for path, data in files.items()]
+    return files, [*rows, (RECORD, "", "")]
 
 
 class WheelMetadataTests(unittest.TestCase):
@@ -96,6 +121,105 @@ class WheelMetadataTests(unittest.TestCase):
                 result = self.call()
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
+
+
+    def write_record_wheel(self, files, rows):
+        table = io.StringIO(newline="")
+        csv.writer(table).writerows(rows)
+        with ZipFile(self.wheel, "w", compression=ZIP_DEFLATED) as wheel:
+            for name, data in files.items():
+                wheel.writestr(name, data)
+            wheel.writestr(RECORD, table.getvalue())
+
+    def checked_record(self):
+        digest = hashlib.sha256(self.wheel.read_bytes()).hexdigest()
+        return self.report("3.12.0", "--sha256", digest, "--check-record")["record"]
+
+    def test_record_matches_regular_files_and_skips_legacy_signatures(self):
+        files, rows = record_fixture()
+        files["demo_notes/"] = b""
+        files[RECORD + ".p7s"] = b"placeholder"
+        for algorithm in ("sha256", "sha384", "sha512"):
+            with self.subTest(algorithm=algorithm):
+                rows[0] = record_row(NOTE, files[NOTE], algorithm)
+                self.write_record_wheel(files, rows)
+                self.assertEqual(self.checked_record(), {
+                    "status": "match", "files_checked": 3, "excluded_signatures": [RECORD + ".p7s"],
+                })
+
+    def test_equal_length_edit_and_updated_declaration(self):
+        files, rows = record_fixture()
+        files[NOTE] = b"omega\n"
+        self.write_record_wheel(files, rows)
+        self.assertNotIn("record", self.report())
+        self.assertEqual(self.checked_record(), {
+            "status": "mismatch", "reason": "hash-mismatch", "path": NOTE,
+        })
+        rows[0] = record_row(NOTE, files[NOTE])
+        self.write_record_wheel(files, rows)
+        self.assertEqual(self.checked_record()["status"], "match")
+
+    def test_record_membership_both_directions(self):
+        files, rows = record_fixture()
+        for case, names, records in (
+            ("missing-row", files, rows[1:]),
+            ("missing-file", {k: v for k, v in files.items() if k != NOTE}, rows),
+        ):
+            with self.subTest(case=case):
+                self.write_record_wheel(names, records)
+                self.assertEqual(self.checked_record(), {"status": "mismatch", "reason": case, "path": NOTE})
+
+    def test_record_size_and_self_row(self):
+        files, rows = record_fixture()
+        for case, path, records in (
+            ("size-mismatch", NOTE, [(NOTE, rows[0][1], "7"), *rows[1:]]),
+            ("invalid-self-row", RECORD, [*rows[:-1], (RECORD, "", "0")]),
+            ("missing-row", RECORD, rows[:-1]),
+            ("signature-listed", RECORD + ".jws", [*rows, record_row(RECORD + ".jws", b"sample")]),
+        ):
+            with self.subTest(case=case):
+                self.write_record_wheel(files, records)
+                self.assertEqual(self.checked_record(), {"status": "mismatch", "reason": case, "path": path})
+
+    def test_unverified_record_declarations(self):
+        files, rows = record_fixture()
+        for records in (
+            [*rows, rows[0]],
+            [(NOTE, "", "6"), *rows[1:]],
+            [record_row(NOTE, files[NOTE], "sha1"), *rows[1:]],
+            [(NOTE, rows[0][1] + "=", "6"), *rows[1:]],
+            [(NOTE, rows[0][1], ""), *rows[1:]],
+            [("../note.txt", rows[0][1], "6"), *rows[1:]],
+            [(NOTE, rows[0][1]), *rows[1:]],
+        ):
+            with self.subTest(row=records[0]):
+                self.write_record_wheel(files, records)
+                result = self.call("3.12.0", "--check-record")
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+
+    def test_record_refuses_ambiguous_special_or_oversized_members(self):
+        files, rows = record_fixture()
+        symlink = ZipInfo("demo_notes/link")
+        symlink.create_system = 3
+        symlink.external_attr = 0o120777 << 16
+        for member, data in ((NOTE, b"again"), (symlink, b"note.txt"), ("large", b"x" * (8 * 1024**2 + 1))):
+            with self.subTest(member=member):
+                self.write_record_wheel(files, rows)
+                with ZipFile(self.wheel, "a", compression=ZIP_DEFLATED) as wheel:
+                    if member == NOTE:
+                        with self.assertWarns(UserWarning):
+                            wheel.writestr(member, data)
+                    else:
+                        wheel.writestr(member, data)
+                result = self.call("3.12.0", "--check-record")
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+
+    def test_metadata_only_wheel_preserves_default_behavior(self):
+        self.make_wheel()
+        self.assertNotIn("record", self.report())
+        result = self.call("3.12.0", "--check-record")
+        self.assertEqual((result.returncode, result.stdout), (2, ""))
+        self.assertIn("no RECORD", result.stderr)
 
 
 if __name__ == "__main__":
