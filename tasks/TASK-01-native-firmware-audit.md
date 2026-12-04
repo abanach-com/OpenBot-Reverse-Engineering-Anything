@@ -34,6 +34,18 @@ The values below are synthetic examples. When adapting this task to an approved 
 - The display-board fixture DTB declares `example,display-board` in the selected compatible property. Give the node and byte locator.
 - An omitted node listed in the request remains unverified if the inspected inventory never covered it.
 
+## Compare two builds of the Notes C library
+
+Assign Flint the exported function `notes_lookup` on Linux x86-64. The three original C files are in Flint's imported `notes-abi/` directory. Use the build commands and evidence checklist in the **Notes C library ABI** reference in Flint's skill. For existing releases, supply the two libraries, their hashes, target ABI and matching local type information.
+
+| Case | Expected result for the selected function |
+| --- | --- |
+| New implementation with the same declaration | Both inputs describe an `int` argument and an `int` return. The signature is unchanged. |
+| Candidate declares a `double` argument | Both inputs export `notes_lookup`, but parameter 1 has changed. On this ABI the new function expects its argument in a different register class. |
+| Candidate has only the ELF symbol | The symbol remains present. Parameter compatibility is unverified. |
+
+Themis independently reads both type declarations and records the input order, tool version, report locators and scope. The Commander keeps the signature verdict separate from runtime behavior.
+
 ## Upstream references
 
 [PE imports](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/pe-imports.md), [ELF dependencies](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/elf-dependencies.md), [Devicetree inventory](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/devicetree.md).
