@@ -52,6 +52,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.16.0.** Update Mira's `compare_components.py`, both `notes-graph-*.cdx.json` fixtures, the Mira and Themis skills, and Orion's TASK-05 template. The [license evidence exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/component-diff.md#compare-observed-license-ids) shows a new observation in a component whose MIT declaration stays the same.
 
+**Updating from v1.17.0.** Copy the new `notes-proto/json-name/` directory beside Delta's existing Notes schemas. Merge the Delta and Themis skills and Orion's TASK-04 template. The exercise checks which fields survive when old and new readers exchange binary Protobuf or JSON. [Notes JSON name exercise](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/references/protobuf-diff.md#read-a-renamed-json-field).
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

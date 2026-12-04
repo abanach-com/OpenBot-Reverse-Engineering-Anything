@@ -36,6 +36,7 @@ WORKSPACE_FILES = {
         "notes-removed.openapi.json", "notes-added.openapi.json",
         "notes-proto/baseline/buf.yaml", "notes-proto/baseline/notes.proto",
         "notes-proto/added/buf.yaml", "notes-proto/added/notes.proto",
+        "notes-proto/json-name/buf.yaml", "notes-proto/json-name/notes.proto",
         "notes-proto/renumbered/buf.yaml", "notes-proto/renumbered/notes.proto",
     ),
     "rea-security-exposure": ("EXPOSURE_AND_CLEANROOM_GATES.md", "compare_zip_member.py"),

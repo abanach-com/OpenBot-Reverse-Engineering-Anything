@@ -31,6 +31,10 @@ For a question about declared API changes, Delta can work from two approved, sel
 
 For a schema-only review, supply two approved local schema trees and their SHA-256 inventories. Delta's skill includes a Buf walkthrough and the `notes-proto/` fixture in Delta's imported workspace. Compare the candidate against the baseline under the FILE rules. Adding `body = 3` should pass. Moving `title` from field 2 to field 4 should report `FIELD_NO_DELETE` for field 2. Record the tool version, input order, schema and configuration hashes, exit status and diagnostic. Themis independently reads both declarations and repeats the baseline control. A compile error leaves this case unverified. Use prerecorded evidence for any claim about deployed client behavior. [Buf v1.76.0](https://github.com/bufbuild/buf/releases/tag/v1.76.0).
 
+## Optional ProtoJSON reader check
+
+Use Delta's `baseline` and `json-name` Notes fixtures to review a title emitted as `caption`. Record the results for WIRE, WIRE_JSON and FILE, then write one note with each schema. Themis repeats the baseline control and reads both versions' binary and JSON messages with both schemas. For each direction report the reader version and the surviving fields. Both binary reads should retain the ID and title. With Buf v1.76.0, the baseline reader retains only the ID from the candidate JSON, even though conversion succeeds. [ProtoJSON field names](https://protobuf.dev/programming-guides/json/#field-names-as-json-keys).
+
 ## Acceptance cases
 
 The values below are synthetic examples. When adapting this task to an approved release, substitute the agreed expected values before inspection.
