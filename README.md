@@ -56,6 +56,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.18.0.** Update Orion's `make_release_pair.py` and TASK-05 template, and merge the Sable and Themis skills. The new exercise shows how sorting an explicit list of files can restore a byte-identical TAR. [GNU tar file-list exercise](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/references/tar-order.md).
 
+**Updating from v1.19.0.** Update Linden's `check_notes_ui.py`, merge the Linden and Themis skills, and update Orion's TASK-06 template. The [background Save exercise](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#background-save-while-details-are-open) checks whether an open details dialog prevents accidental writes to the Notes list.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

@@ -124,6 +124,41 @@ class NotesUITest(unittest.TestCase):
         expect(status).to_have_text("Details closed")
         expect(status).to_be_visible()
 
+    def click_save_behind_details(self):
+        self.open_details_with_keyboard()
+        dialog = self.page.locator("dialog")
+        # A modal hides background controls from role-based locators.
+        save_box = self.page.locator("#save").bounding_box()
+        dialog_box = dialog.bounding_box()
+        self.assertIsNotNone(save_box, "Save must have a measurable position")
+        self.assertIsNotNone(dialog_box, "Note details must have a measurable position")
+        x = save_box["x"] + save_box["width"] / 2
+        y = save_box["y"] + save_box["height"] / 2
+        self.assertFalse(
+            dialog_box["x"] <= x <= dialog_box["x"] + dialog_box["width"]
+            and dialog_box["y"] <= y <= dialog_box["y"] + dialog_box["height"],
+            "The Save point must be outside the open dialog",
+        )
+        self.page.mouse.click(x, y)
+        expect(dialog).to_be_visible()
+        return x, y
+
+    def test_modal_details_blocks_a_background_save(self):
+        point = self.click_save_behind_details()
+        expect(self.page.locator("#notes li")).to_have_text(["Example"])
+        expect(self.page.locator("#count")).to_have_text("1 note")
+        expect(self.page.locator("#feedback")).to_have_text("")
+
+        self.dismiss_details_with_escape()
+        self.page.mouse.click(*point)
+        self.assert_saved_state()
+
+    def test_modeless_details_allows_a_background_save(self):
+        # Change only this fixture's dialog so the same opener calls show().
+        self.page.locator("dialog").evaluate("dialog => { dialog.showModal = dialog.show; }")
+        self.click_save_behind_details()
+        self.assert_saved_state()
+
     def test_escape_returns_focus_to_details_button(self):
         opener = self.open_details_with_keyboard()
         self.dismiss_details_with_escape()

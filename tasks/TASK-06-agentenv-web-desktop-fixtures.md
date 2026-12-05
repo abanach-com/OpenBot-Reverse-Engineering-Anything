@@ -35,6 +35,7 @@ The values below are synthetic examples. When adapting this task to an approved 
 - From a fresh web page, Tab, Tab and Shift+Tab focus Save, Reset and Save in order. Enter adds exactly `Note 2` and exposes the Saved status. Tab and Enter on Reset restore the starting list.
 - Repeat on the two in-memory controls. With Save removed from the tab order, Tab lands on Reset. With Enter cancelled on Save, focus reaches Save but the list stays at one note. In each control a subsequent click adds the note. Record the focused button and the visible result independently.
 - Open Note details from the keyboard. Focus starts on Close. After Escape, verify that the dialog is hidden, the status reads `Details closed`, and focus returns to Note details. Repeat with the control that redirects focus to Reset. Record the actual focused button even when the visible outcomes match.
+- With Note details open, click the center of Save outside the dialog. Verify the dialog stays open, the list still contains only `Example`, the count is `1 note`, and the feedback is empty. Press Escape and click the same point to add `Note 2`. In the modeless control, the first click adds `Note 2` and shows `Saved` while the dialog is still open.
 - QA can recheck both fixtures using local synthetic state without external services or raw recorded traffic.
 
 ## Upstream references

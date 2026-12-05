@@ -119,7 +119,7 @@ In the directory containing the two reviewed files, run the bundled check. The t
 python -B check_notes_ui.py
 ```
 
-Expect seven passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+Expect nine passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
 
 ### Keyboard checks
 
@@ -138,6 +138,18 @@ After recording the keyboard observations in each altered fixture, click Save as
 From a fresh page, press Tab three times to reach Note details, then press Enter. The dialog opens with focus on Close. Press Escape. Confirm that the dialog is hidden, the visible status reads `Details closed`, and Note details has keyboard focus again.
 
 In the control, an in-memory close handler focuses Reset. Both variants close the dialog and show the same status. The focus assertion must fail on the control, and Reset must actually have focus. Report the focused button along with the visible outcome. In this fixture, the original opener remains available throughout. [W3C modal dialog keyboard interaction](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboard-interaction) · [Web Platform Tests for focus after closing a dialog](https://github.com/web-platform-tests/wpt/blob/fd8f390197e119689114a49aa8e29fa2d94bbbcd/html/semantics/interactive-elements/the-dialog-element/focus-after-close.html).
+
+### Background Save while details are open
+
+Open Note details on a fresh page. Locate the center of the Save button and check that it lies outside the dialog. Send a mouse click at those coordinates so Chromium chooses the target. Read the underlying list, count and feedback by element ID while the modal keeps the background out of the accessibility tree. [Web Platform Tests for mouse events behind a modal](https://github.com/web-platform-tests/wpt/blob/42ed0e2b4f3b27a38d8037e5c913a772ee714e25/html/semantics/interactive-elements/the-dialog-element/modal-dialog-blocks-mouse-events.html).
+
+| Fixture and action | Dialog | Expected Notes state |
+| --- | --- | --- |
+| Original, click Save's position | Open | Only `Example`, count `1 note`, empty feedback |
+| Original, press Escape and click the same point | Closed | `Example` and `Note 2`, count `2 notes`, feedback `Saved` |
+| Fresh in-memory control using `show()`, click Save's position | Open | `Example` and `Note 2`, count `2 notes`, feedback `Saved` |
+
+The second click confirms that the first click targeted a working Save location. The control demonstrates the unintended write when the dialog allows interaction with the background.
 
 Sources. [export_environment_bundle schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/environmentToolContracts.ts#L11), [compare_web_screenshots schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/browserToolContracts.ts#L350), and [REA AgentEnv documentation](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/agent-environments.md).
 
