@@ -21,6 +21,8 @@ For Orion’s TASK-05 sample, use the baseline on the left and the candidate on 
 
 For installed npm packages in a supplied ZIP, follow [the Syft and CycloneDX workflow](references/npm-catalog.md). Pass the original catalog and its local receipt to Mira.
 
+For an npm tarball with separate import and require declarations, [check the packed export targets](references/npm-exports.md). Give Themis the archive digest, exact manifest condition, declared path and observed member. Record the consumer result when tested.
+
 For a supplied Python wheel, follow the [wheel metadata check](references/wheel-metadata.md). Give Themis the original filename, wheel digest, metadata member, two identity checks and the verdict for the agreed Python version. When package contents are in scope, use the [RECORD check](references/wheel-metadata.md#check-files-against-record) and report the file count or the first discrepancy.
 
 When the release promises Python source for a named console command, give Themis the exact declaration and matching member from the [console script check](references/wheel-metadata.md#locate-the-source-for-a-console-command). Record the result alongside the RECORD verdict.

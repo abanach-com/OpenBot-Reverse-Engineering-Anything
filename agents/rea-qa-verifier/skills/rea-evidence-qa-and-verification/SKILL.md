@@ -49,4 +49,6 @@ For TASK-04 Protobuf, verify both schema and configuration digests. Read the fie
 
 For a changed Protobuf JSON name, verify the number, type, original field name and emitted key in both Notes schemas. Cross-read the binary and JSON fixtures independently in both directions. Check both the ID and the title after reading. Buf can exit successfully after discarding an unknown JSON key. [ProtoJSON field names](https://protobuf.dev/programming-guides/json/#field-names-as-json-keys).
 
+For a packed npm export, hash the same tarball, read its manifest and list its regular files. Check each declared type path separately from its JavaScript default. In the Notes control, only the candidate ES module consumer loses its declaration. Verify the CommonJS consumer and both resolved JavaScript files independently.
+
 For an npm catalog, the operator can independently run `cyclonedx validate --input-file components.cdx.json --input-format json --input-version v1_6 --fail-on-errors`. Check the package fields and both digests separately. For an ELF platform claim, compare Flint's pyelftools header fields against the same artifact's REA metadata. Document which fields both readers actually expose. [CycloneDX CLI](https://github.com/CycloneDX/cyclonedx-cli/tree/v0.33.1) · [pyelftools](https://github.com/eliben/pyelftools/tree/v0.33).

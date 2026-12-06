@@ -50,6 +50,10 @@ jobs:
           (cd "$buf_dir" && echo 'a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8  buf' | sha256sum --check)
           chmod +x "$buf_dir/buf"
           PATH="$buf_dir:$PATH" python -B scripts/test_protobuf_compatibility.py
+      - name: Test npm declaration exports in the packaged Notes fixtures
+        run: |
+          npm install --prefix "$RUNNER_TEMP/notes-tools" --ignore-scripts --no-audit --no-fund publint@0.3.25 typescript@5.9.3
+          PATH="$RUNNER_TEMP/notes-tools/node_modules/.bin:$PATH" python -B scripts/test_npm_exports.py
       - name: Test the packaged wheel metadata reader
         run: |
           python -m pip install packaging==25.0

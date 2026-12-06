@@ -1,6 +1,7 @@
 """Create synthetic release archives for TASK-05 in https://github.com/nightly-labs/openbot."""
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -88,12 +89,52 @@ def write_tar_order_examples(stage: Path) -> None:
         pack("content", "baseline")
 
 
+def write_npm_exports(stage: Path) -> None:
+    npm = shutil.which("npm")
+    if not npm:
+        raise ValueError("This exercise requires npm on PATH.")
+    manifest = {
+        "name": "notes-export-fixture",
+        "version": "1.0.0",
+        "license": "MIT",
+        "type": "module",
+        "files": ["dist"],
+        "exports": {".": {
+            "import": {"types": "./dist/index.d.mts", "default": "./dist/index.mjs"},
+            "require": {"types": "./dist/index.d.cts", "default": "./dist/index.cjs"},
+        }},
+    }
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        source = root / "notes"
+        dist = source / "dist"
+        dist.mkdir(parents=True)
+        (source / "package.json").write_bytes((json.dumps(manifest, indent=2) + "\n").encode())
+        (dist / "index.mjs").write_bytes(b"export const title = 'Notes';\n")
+        (dist / "index.cjs").write_bytes(b"exports.title = 'Notes';\n")
+        for name in ("index.d.mts", "index.d.cts"):
+            (dist / name).write_bytes(b"export declare const title: string;\n")
+
+        for label in ("baseline", "candidate"):
+            if label == "candidate":
+                (dist / "index.d.mts").unlink()
+            subprocess.run(
+                [npm, "pack", "--offline", "--ignore-scripts", "--quiet",
+                 "--pack-destination", stage],
+                cwd=source, check=True, timeout=60,
+                env=dict(os.environ, npm_config_cache=str(root / "cache"),
+                         npm_config_update_notifier="false"),
+            )
+            (stage / "notes-export-fixture-1.0.0.tgz").rename(stage / f"{label}.tgz")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="a new directory for the generated fixtures")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--rebuilds", action="store_true", help="generate the ZIP rebuild examples")
     mode.add_argument("--tar-order", action="store_true", help="generate the GNU tar file-list examples")
+    mode.add_argument("--npm-exports", action="store_true", help="generate the npm declaration examples")
     args = parser.parse_args()
     destination = args.directory
     if destination.exists() or destination.is_symlink():
@@ -101,7 +142,12 @@ def main() -> None:
     with TemporaryDirectory(dir=destination.parent) as temp:
         stage = Path(temp) / "pair"
         stage.mkdir()
-        if args.tar_order:
+        if args.npm_exports:
+            try:
+                write_npm_exports(stage.resolve())
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                parser.exit(2, f"Could not generate npm fixtures: {error}\n")
+        elif args.tar_order:
             try:
                 write_tar_order_examples(stage.resolve())
             except (OSError, ValueError, subprocess.CalledProcessError) as error:
