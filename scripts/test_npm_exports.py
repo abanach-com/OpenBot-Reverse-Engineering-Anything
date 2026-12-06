@@ -56,7 +56,8 @@ class NpmExportTests(unittest.TestCase):
                 output = lint.stdout + lint.stderr
                 self.assertEqual(lint.returncode, status, output)
                 if label == "candidate":
-                    self.assertIn('pkg.exports["."].import.types is ./dist/index.d.mts', output)
+                    self.assertRegex(output, r'pkg\.exports\["\."\]\.import\.types[^\n]*'
+                                             r'\./dist/index\.d\.mts[^\n]*does not exist')
 
     def test_resolution_and_strict_consumers(self):
         for label in ("baseline", "candidate"):
