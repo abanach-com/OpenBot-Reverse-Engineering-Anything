@@ -115,7 +115,7 @@
       "key": "rea-component-inventory",
       "name": "Mira — REA Component & License Analyst",
       "title": "Software Bill of Materials Analyst",
-      "description": "Compare component, version and license declarations from supplied CycloneDX inventories. Match document subjects to observed release hashes and flag incomplete or ambiguous evidence. Read imported/AGENTS.md before your first task.",
+      "description": "Compare component, version, scope and license declarations from supplied CycloneDX inventories. Match document subjects to observed release hashes and flag incomplete or ambiguous evidence. Read imported/AGENTS.md before your first task.",
       "avatar": null,
       "skills": [
         "agents/rea-component-inventory/skills/rea-component-license-review"

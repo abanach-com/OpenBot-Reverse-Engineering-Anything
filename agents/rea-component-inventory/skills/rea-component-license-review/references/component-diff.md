@@ -82,3 +82,28 @@ Expect the renderer's declaration to be `unchanged`. The `license_evidence` resu
 | Replace one observation with a named license or expression | `unknown` |
 
 This optional check compares the set of literal `license.id` values. It covers a unique component at the root or in the top-level list. Local references and array order may change. Empty, missing, ambiguous or unsupported evidence leaves the comparison unknown and omits the change lists. Use schema-validated inputs for SPDX identifier validity. The check reads no license texts and compares no acknowledgement fields or expressions. A newly reported ID is a reason to inspect the package's notices or source before making a licensing decision.
+
+## Compare component scope
+
+Every top-level component comparison also reports `declared_scope` and `effective_scope`. CycloneDX 1.6 defines `required`, `optional`, and `excluded`, and specifies that consumers assume `required` when `scope` is omitted. A build or test dependency moving from `excluded` to `required` or an omitted `scope` enters effective runtime scope even when its version and license stay unchanged. [CycloneDX 1.6 component scope](https://github.com/CycloneDX/specification/blob/1.6.2/schema/bom-1.6.schema.json#L934-L948).
+
+Run the scope exercise offline from Mira's workspace using standard Python and the digest of the synthetic Notes release (`Original synthetic Notes release` followed by one line feed).
+
+```sh
+python -IB imported/compare_components.py imported/notes-scope-baseline.cdx.json imported/notes-scope-candidate.cdx.json --baseline-sha256 e57bb3d508feb460cec5f21d3688fa53051d7537736ed1f5b1f0de42a41262a7 --candidate-sha256 e57bb3d508feb460cec5f21d3688fa53051d7537736ed1f5b1f0de42a41262a7
+```
+
+| Component | Baseline `scope` | Candidate `scope` | `declared_scope` | `effective_scope` | Expected interpretation |
+| --- | --- | --- | --- | --- | --- |
+| `renderer` (`/components/0`) | `required` | omitted (`null`) | `changed` | `unchanged` | Both mean effective `required`; no runtime scope escalation. |
+| `helper` (`/components/1`) | `excluded` | omitted (`null`) | `changed` | `changed` | `GPL-3.0-only` helper moved from `excluded` to effective `required` while `version` and `licenses` stayed `unchanged`. |
+
+Keep both document hashes and component JSON Pointers for Themis and Sable. Use the controls below on a copy of the candidate to verify parser behavior.
+
+| Edit to `helper` in a copy of the candidate | `declared_scope` | `effective_scope` |
+| --- | --- | --- |
+| Set `"scope": "excluded"` | `unchanged` | `unchanged` |
+| Set `"scope": "required"` | `changed` | `changed` |
+| Set `"scope": "dev"` (or `null`) | `changed` | `unknown` |
+
+Any non-string value or value outside `required`, `optional`, and `excluded` produces `effective_scope: unknown` instead of falling back to `required`. This check compares BOM scope declarations only; proof that a component is shipped or reachable at runtime requires package or binary evidence from Aster, Flint or REA.

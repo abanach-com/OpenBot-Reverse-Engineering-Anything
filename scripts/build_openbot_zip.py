@@ -43,6 +43,7 @@ WORKSPACE_FILES = {
     "rea-component-inventory": (
         "compare_components.py", "baseline.cdx.json", "candidate.cdx.json",
         "notes-graph-baseline.cdx.json", "notes-graph-candidate.cdx.json",
+        "notes-scope-baseline.cdx.json", "notes-scope-candidate.cdx.json",
     ),
     "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md", "notes.html", "check_notes_ui.py"),
     "rea-qa-verifier": ("VERIFICATION_GATES.md",),

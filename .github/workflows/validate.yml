@@ -60,6 +60,8 @@ jobs:
           python -B scripts/test_wheel_metadata.py
       - name: Test the packaged CycloneDX dependencies and license evidence
         run: python -B scripts/test_direct_dependencies.py
+      - name: Test the packaged CycloneDX component scope comparison
+        run: python -B scripts/test_component_scope.py
       - name: Test the packaged SPDX comparison
         run: |
           python -m pip install license-expression==30.4.4 boolean.py==5.0

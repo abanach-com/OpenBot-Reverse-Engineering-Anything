@@ -26,6 +26,34 @@ def unique_fields(pairs):
     return record
 
 
+VALID_SCOPES = ("required", "optional", "excluded")
+
+
+def component_scope(component):
+    """Return declared scope and CycloneDX 1.6 effective scope (default 'required')."""
+    if "scope" not in component:
+        return None, "required"
+    raw = component["scope"]
+    if type(raw) is str and raw in VALID_SCOPES:
+        return raw, raw
+    return raw, "unknown"
+
+
+def compare_scope(before_entry, after_entry):
+    old_decl, new_decl = before_entry["declared_scope"], after_entry["declared_scope"]
+    old_eff, new_eff = before_entry["effective_scope"], after_entry["effective_scope"]
+    same_decl = type(old_decl) is type(new_decl) and old_decl == new_decl
+    if same_decl and old_decl is None:
+        # Distinguish omitted scope (effective 'required') from explicit JSON null ('unknown').
+        same_decl = (old_eff == "unknown") == (new_eff == "unknown")
+    declared_status = "unchanged" if same_decl else "changed"
+    if "unknown" in (old_eff, new_eff):
+        effective_status = "unknown"
+    else:
+        effective_status = "unchanged" if old_eff == new_eff else "changed"
+    return declared_status, effective_status
+
+
 def licenses(component):
     entries = component.get("licenses")
     if not isinstance(entries, list) or not entries:
@@ -208,10 +236,13 @@ def inventory(path, release_hash, receipt=None, *, dependency_source=None, licen
         if not all(isinstance(part, str) for part in key) or not key[0].strip() or not key[2].strip():
             raise ValueError(f"invalid component identity at /components/{index}")
         version = item.get("version")
+        declared_scope, effective_scope = component_scope(item)
         rows.setdefault(key, []).append({
             "pointer": f"/components/{index}",
             "version": version if isinstance(version, str) and version.strip() else None,
             "licenses": licenses(item),
+            "declared_scope": declared_scope,
+            "effective_scope": effective_scope,
         })
     if dependency_source is not None or license_source is not None:
         components = component_locations(doc)
@@ -273,6 +304,8 @@ def compare(left, right, *, check_spdx=False):
                     row[field] = "unknown"
                 else:
                     row[field] = "unchanged" if old == new else "changed"
+            if "declared_scope" in before[0] and "declared_scope" in after[0]:
+                row["declared_scope"], row["effective_scope"] = compare_scope(before[0], after[0])
             if check_spdx:
                 row["spdx_logic"] = spdx_logic(before[0]["licenses"], after[0]["licenses"])
         result.append(row)

@@ -26,3 +26,5 @@ For Flint's TASK-05 Notes rebuilds, confirm the input file hashes and compare th
 See [Release audit reference](references/release-audit.md).
 
 When a release requires signed build provenance, use the [offline provenance exercise](references/offline-provenance.md). Check the supplied artifact against an independently agreed signer and source policy. Give Themis the exact inputs and policy for a second check.
+
+When Mira reports a component moving into effective `required` scope in `TASK-05` (including via an omitted CycloneDX `scope`), record the policy impact separately from version or license wording changes and verify shipping inclusion with Aster before clearing the release.
