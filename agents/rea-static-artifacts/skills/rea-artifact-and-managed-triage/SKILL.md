@@ -27,4 +27,6 @@ For a supplied Python wheel, follow the [wheel metadata check](references/wheel-
 
 When the release promises Python source for a named console command, give Themis the exact declaration and matching member from the [console script check](references/wheel-metadata.md#locate-the-source-for-a-console-command). Record the result alongside the RECORD verdict.
 
+When a Python caller depends on argument order, [compare the two wheel declarations](references/wheel-metadata.md#check-positional-arguments-across-releases). Trace the same call on each side and give Themis the parameter that receives each positional value.
+
 See [Package inventory reference](references/package-inventory.md).

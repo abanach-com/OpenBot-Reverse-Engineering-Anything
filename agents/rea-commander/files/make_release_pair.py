@@ -1,6 +1,7 @@
 """Create synthetic release archives for TASK-05 in https://github.com/nightly-labs/openbot."""
 
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -128,6 +129,28 @@ def write_npm_exports(stage: Path) -> None:
             (stage / "notes-export-fixture-1.0.0.tgz").rename(stage / f"{label}.tgz")
 
 
+def write_wheel_api_examples(stage: Path) -> None:
+    for version, parameters, offset in (
+        ("1.0", "title, limit=10", "0"),
+        ("1.1", "title, limit=10, *, offset=0", "offset"),
+        ("2.0", "title, offset=0, limit=10", "offset"),
+    ):
+        info = f"notes_api-{version}.dist-info"
+        members = {
+            "notes_api.py": f"def notes_window({parameters}):\n    return limit, {offset}\n".encode(),
+            f"{info}/METADATA": (f"Metadata-Version: 2.1\nName: notes-api\nVersion: {version}\n"
+                                 "Requires-Python: >=3.10\n\n").encode(),
+            f"{info}/WHEEL": b"Wheel-Version: 1.0\nGenerator: notes-fixture\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
+        }
+        rows = []
+        for name, data in members.items():
+            digest = base64.urlsafe_b64encode(sha256(data).digest()).rstrip(b"=").decode("ascii")
+            rows.append(f"{name},sha256={digest},{len(data)}\n")
+        record = f"{info}/RECORD"
+        members[record] = ("".join(rows) + f"{record},,\n").encode()
+        write_package(stage / f"notes_api-{version}-py3-none-any.whl", members)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="a new directory for the generated fixtures")
@@ -135,6 +158,7 @@ def main() -> None:
     mode.add_argument("--rebuilds", action="store_true", help="generate the ZIP rebuild examples")
     mode.add_argument("--tar-order", action="store_true", help="generate the GNU tar file-list examples")
     mode.add_argument("--npm-exports", action="store_true", help="generate the npm declaration examples")
+    mode.add_argument("--wheel-api", action="store_true", help="generate the Python argument order examples")
     args = parser.parse_args()
     destination = args.directory
     if destination.exists() or destination.is_symlink():
@@ -152,6 +176,8 @@ def main() -> None:
                 write_tar_order_examples(stage.resolve())
             except (OSError, ValueError, subprocess.CalledProcessError) as error:
                 parser.exit(2, f"Could not generate TAR fixtures: {error}\n")
+        elif args.wheel_api:
+            write_wheel_api_examples(stage)
         elif args.rebuilds:
             write_rebuild_examples(stage)
         else:

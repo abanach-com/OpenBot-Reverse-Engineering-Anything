@@ -66,3 +66,29 @@ The reader checks the named module as a `.py` file or a package's `__init__.py`,
 | `undeclared` | The metadata directory has no entry point file, or the exact command is absent from its `console_scripts` group. |
 
 Read the JSON verdicts even when the process exits successfully. An ambiguous source match, unreadable declaration file or unsupported target syntax exits with code 2 and leaves the check unverified. For the packaged regression test, compare the two synthetic Notes wheels in `scripts/test_wheel_metadata.py`. After omission of the command's source and regeneration of `RECORD`, the file integrity check still succeeds and the console check reports `no-source-member`.
+
+## Check positional arguments across releases
+
+A caller can receive a different result after a parameter moves, even if the call succeeds and both wheels pass their metadata and RECORD checks. Ask which public function and existing call the release promises to support. Keep the two wheel digests, exact source member and definition line with the comparison. [Python call semantics](https://docs.python.org/3/reference/expressions.html#calls) · [Griffe parameter-move case](https://github.com/mkdocstrings/griffe/issues/247).
+
+For the Notes exercise, Orion runs `python -IB imported/make_release_pair.py --wheel-api notes-api` in the Commander's workspace. Give Aster the three wheels and their printed digests. From Aster's workspace, inspect the baseline with the command below. Repeat with the original filenames and printed digests for versions 1.1 and 2.0.
+
+```sh
+python -IB imported/inspect_wheel.py notes_api-1.0-py3-none-any.whl --python 3.12 --sha256 f000772ae1ff969f7518fb8282e1c1ea75ef0c3590759b991b42ba7af75645d2 --check-record --parameters notes_api.py notes_window
+```
+
+The `parameters` object records the names in declaration order. To trace a positional argument, count across `positional_only` followed by `positional_or_keyword`. A parameter in `keyword_only` receives a value only when named. All three fixture wheels should pass RECORD. Each Notes call below returns the pair `(limit, offset)`.
+
+| Notes wheel | Second positional parameter | `notes_window("draft", 2)` | `notes_window("draft", limit=2)` | `notes_window("draft")` |
+| --- | --- | --- | --- | --- |
+| 1.0 baseline | `limit` | `(2, 0)` | `(2, 0)` | `(10, 0)` |
+| 1.1 adds keyword-only `offset` | `limit` | `(2, 0)` | `(2, 0)` | `(10, 0)` |
+| 2.0 inserts `offset` before `limit` | `offset` | `(10, 2)` | `(2, 0)` | `(10, 0)` |
+
+Themis can reproduce all nine calls from a source checkout after building the team ZIP. The test generates its own three Notes wheels and launches a fresh interpreter for each one.
+
+```sh
+python -B scripts/test_wheel_metadata.py WheelMetadataTests.test_packaged_notes_argument_order_and_consumer
+```
+
+For a supplied release, the helper reads one explicit `.py` member of at most 64 KiB with the review interpreter's syntax parser. It records a single undecorated top-level definition. A missing, ambiguous or unsupported definition gives exit code 2. The report describes the source declaration only. Re-exports, later assignments, dynamic dispatch, defaults and runtime behavior require separate evidence. Keep supplied wheels as data and mark a consumer outcome unverified until there is an independent witness for that call.

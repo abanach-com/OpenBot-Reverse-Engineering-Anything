@@ -1,6 +1,7 @@
 """Inspect wheel metadata, RECORD integrity and console script source offline for https://github.com/nightly-labs/openbot."""
 
 import argparse
+import ast
 import base64
 import configparser
 import csv
@@ -209,7 +210,40 @@ def check_console_script(snapshot, folder, command):
     return report
 
 
-def inspect_wheel(path, python_version, expected_digest, *, verify_record=False, console_script=None):
+def declared_parameters(snapshot, member, function):
+    """Describe one source declaration without importing the wheel."""
+    if not member.endswith(".py") or not function.isidentifier():
+        raise ValueError("Supply a .py member and a top-level function name.")
+    with ZipFile(io.BytesIO(snapshot)) as wheel:
+        entry = wheel_inventory(wheel).get(member)
+        if entry is None or entry.file_size > 64 * 1024:
+            raise ValueError("Expected a Python source member of at most 64 KiB.")
+        with wheel.open(entry) as stream:
+            source = stream.read(64 * 1024 + 1)
+        if len(source) != entry.file_size:
+            raise ValueError("Incomplete Python source member.")
+    try:
+        module = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError, UnicodeError):
+        raise ValueError("Could not parse the selected Python source with this interpreter.") from None
+    definitions = [node for node in module.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                   and node.name == function]
+    if len(definitions) != 1 or definitions[0].decorator_list:
+        raise ValueError("Expected one undecorated top-level function with that name.")
+    definition = definitions[0]
+    args = definition.args
+    return {
+        "member": member, "function": function, "line": definition.lineno,
+        "positional_only": [param.arg for param in args.posonlyargs],
+        "positional_or_keyword": [param.arg for param in args.args],
+        "keyword_only": [param.arg for param in args.kwonlyargs],
+        "var_positional": args.vararg.arg if args.vararg else None,
+        "var_keyword": args.kwarg.arg if args.kwarg else None,
+    }
+
+
+def inspect_wheel(path, python_version, expected_digest, *, verify_record=False, console_script=None,
+                  parameters=None):
     if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", python_version):
         raise ValueError("Supply a final Python version such as 3.12.0.")
     target = Version(python_version)
@@ -256,6 +290,8 @@ def inspect_wheel(path, python_version, expected_digest, *, verify_record=False,
         report["record"] = check_record(snapshot, member.removesuffix("METADATA") + "RECORD")
     if console_script is not None:
         report["console_script"] = check_console_script(snapshot, folder, console_script)
+    if parameters is not None:
+        report["parameters"] = declared_parameters(snapshot, *parameters)
     return report
 
 
@@ -266,10 +302,12 @@ def main():
     parser.add_argument("--sha256", help="expected SHA-256 of the supplied wheel")
     parser.add_argument("--check-record", action="store_true", help="compare wheel members with RECORD")
     parser.add_argument("--console-script", metavar="NAME", help="locate the declared command's Python source member")
+    parser.add_argument("--parameters", nargs=2, metavar=("MEMBER", "FUNCTION"),
+                        help="read the declared parameter order of a top-level Python function")
     args = parser.parse_args()
     try:
         report = inspect_wheel(args.wheel, args.python, args.sha256, verify_record=args.check_record,
-                               console_script=args.console_script)
+                               console_script=args.console_script, parameters=args.parameters)
     except (InvalidWheelFilename, InvalidName, InvalidVersion, InvalidSpecifier):
         parser.exit(2, "Unverified: invalid wheel identity or Python version specifier.\n")
     except (BadZipFile, OSError, RuntimeError, EOFError, zlib.error):

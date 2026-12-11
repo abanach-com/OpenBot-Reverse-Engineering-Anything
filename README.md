@@ -62,6 +62,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.21.1.** Update Mira's `compare_components.py`, charter and skill, add `notes-scope-baseline.cdx.json` and `notes-scope-candidate.cdx.json` to Mira's imported workspace, merge the Sable and Themis skills, and update Orion's TASK-05 template. The [component scope exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/component-diff.md#compare-component-scope) detects when an excluded dependency enters effective `required` runtime scope without changing version or license.
 
+**Updating from v1.22.0.** Update Orion's `make_release_pair.py` and TASK-05 template, Aster's `inspect_wheel.py`, and the Aster and Themis skills. The [Python argument-order exercise](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/wheel-metadata.md#check-positional-arguments-across-releases) shows how a previously valid positional call can silently change meaning after an update.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

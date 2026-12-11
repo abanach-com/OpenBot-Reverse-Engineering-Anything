@@ -275,6 +275,62 @@ class WheelMetadataTests(unittest.TestCase):
                 result = self.call("3.12", "--console-script", "Demo-Notes")
                 self.assertEqual((result.returncode, result.stdout), (2, ""))
 
+    def test_packaged_notes_argument_order_and_consumer(self):
+        root = self.helper.parent
+        generator = root / "make_release_pair.py"
+        with ZipFile(BUNDLE) as bundle:
+            generator.write_bytes(bundle.read("agents/rea-commander/files/make_release_pair.py"))
+        fixtures = root / "notes"
+        subprocess.run([sys.executable, "-IB", generator, "--wheel-api", fixtures],
+                       capture_output=True, check=True, timeout=15)
+        consumer = """import json, sys
+sys.path.insert(0, sys.argv[1])
+from notes_api import notes_window
+print(json.dumps([notes_window("draft", 2), notes_window("draft", limit=2), notes_window("draft")]))
+"""
+        for version, slots, named, first in (
+            ("1.0", ["title", "limit"], [], [2, 0]),
+            ("1.1", ["title", "limit"], ["offset"], [2, 0]),
+            ("2.0", ["title", "offset", "limit"], [], [10, 2]),
+        ):
+            with self.subTest(version=version):
+                self.wheel = fixtures / f"notes_api-{version}-py3-none-any.whl"
+                digest = hashlib.sha256(self.wheel.read_bytes()).hexdigest()
+                report = self.report("3.12", "--sha256", digest, "--check-record",
+                                     "--parameters", "notes_api.py", "notes_window")
+                self.assertEqual(report["record"]["status"], "match")
+                self.assertTrue(report["name_matches"] and report["version_matches"])
+                self.assertEqual(report["parameters"]["positional_or_keyword"], slots)
+                self.assertEqual(report["parameters"]["keyword_only"], named)
+                # Execute only the wheel just generated from the reviewed fixture above.
+                calls = subprocess.check_output([sys.executable, "-IB", "-c", consumer, self.wheel],
+                                                text=True, timeout=15)
+                self.assertEqual(json.loads(calls), [first, [2, 0], [10, 0]])
+
+    def test_parameters_are_read_without_loading_the_module(self):
+        files, rows = record_fixture()
+        files["demo.py"] = (b"raise RuntimeError('This module must never be imported.')\n"
+                            b"def sample(a, /, b, *rest, c, **extra): pass\n")
+        self.write_record_wheel(files, rows)
+        report = self.report("3.12", "--parameters", "demo.py", "sample")
+        self.assertEqual(report["parameters"], {
+            "member": "demo.py", "function": "sample", "line": 2, "positional_only": ["a"],
+            "positional_or_keyword": ["b"], "keyword_only": ["c"],
+            "var_positional": "rest", "var_keyword": "extra",
+        })
+        self.assertNotIn("parameters", self.report())
+
+    def test_parameters_require_one_readable_top_level_definition(self):
+        for source in (b"def other(): pass", b"class Notebook:\n def sample(self): pass",
+                       b"def sample(): pass\ndef sample(a): pass", b"def sample(",
+                       b"@wrapper\ndef sample(): pass", b"x" * (64 * 1024 + 1)):
+            with self.subTest(source=source[:30]):
+                files, rows = record_fixture()
+                files["demo.py"] = source
+                self.write_record_wheel(files, rows)
+                result = self.call("3.12", "--parameters", "demo.py", "sample")
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+
     def test_metadata_only_wheel_preserves_default_behavior(self):
         self.make_wheel()
         self.assertNotIn("record", self.report())
