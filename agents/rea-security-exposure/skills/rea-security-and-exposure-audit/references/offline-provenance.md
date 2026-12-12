@@ -6,6 +6,26 @@ Use this [OpenBot](https://github.com/nightly-labs/openbot) check when the relea
 
 Before opening the attestation, record the expected repository, signer workflow, required source commit or ref, and predicate type. Obtain that policy from the release owner or an independently approved release record. For a reusable workflow, identify the workflow that actually signs. Keep the approved artifact, its attestation bundle, and independently obtained trusted roots as three separate inputs. Record their SHA-256 values, the origin and retrieval date of the roots, and the verifier version.
 
+## Verify this team's import ZIP
+
+Starting with v1.24.0, each team release includes the import ZIP, its checksum and a detached Sigstore bundle named `OpenBot-Reverse-Engineering-Anything.zip.sigstore.json`. The tag workflow signs the ZIP from the completed validation job. This lets a recipient check the downloaded bytes before importing any agents.
+
+1. Agree on the release tag and its full Git commit through the reviewer's trusted release record. Set `RELEASE_TAG` and `RELEASE_COMMIT` to those values. For an annotated tag, use the commit the tag points to.
+2. Stage the ZIP and its matching bundle from that release in the offline directory. Prepare `trusted-root.jsonl` independently using `gh attestation trusted-root` on a trusted connected machine. Use a GitHub CLI that supports the flags below.
+3. Run this command in Bash in the offline directory. Keep the JSON result with the approved policy.
+
+```sh
+zip=OpenBot-Reverse-Engineering-Anything.zip
+repo=abanach-com/OpenBot-Reverse-Engineering-Anything
+gh attestation verify "$zip" --bundle "$zip.sigstore.json" \
+  --repo "$repo" --signer-workflow "$repo/.github/workflows/validate.yml" \
+  --source-ref "refs/tags/${RELEASE_TAG:?set the approved tag}" \
+  --source-digest "${RELEASE_COMMIT:?set the approved full commit}" \
+  --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners --custom-trusted-root trusted-root.jsonl --format json
+```
+
+Sable records the matching subject SHA-256, signer, tag and commit from the verified result. Themis repeats the original check, then changes one input at a time for three controls. Change one byte in a **copy** of the ZIP, supply the preceding release tag with the original ZIP, and supply the preceding commit with the original tag and ZIP. Each control must fail its matching requirement. If the bundle or trusted roots are missing, record **origin unverified**, even if the published checksum matches. [GitHub CLI verification options](https://cli.github.com/manual/gh_attestation_verify).
+
 ## Prepare the public example
 
 This exercise uses the Linux x64 archive from the [GitHub CLI v2.106.0 release](https://github.com/cli/cli/releases/tag/v2.106.0) as data. Leave it unopened. Use an installed GitHub CLI as the verifier. Stage the three inputs in an empty directory on a connected machine.

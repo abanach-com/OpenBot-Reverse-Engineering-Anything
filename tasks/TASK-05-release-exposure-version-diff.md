@@ -90,6 +90,8 @@ For a public Python function, freeze a representative old call and have Aster co
 
 If the release policy requires signed build provenance, Orion supplies the expected repository, signer workflow and source constraints. Sable verifies the release file with the supplied attestation and independently trusted roots using the offline provenance reference in Sable's skill. Themis repeats the check from the same file and frozen policy. Record the matched digest, signed source ref and commit, signer, predicate and verifier outcome. Include the wrong-workflow control and mark missing evidence unverified. Keep a separate row for an independently reproduced build if one is required. [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline).
 
+For this team's import ZIP from v1.24.0 onward, use the Sigstore bundle from the same release. Apply both the approved tag and its full commit in Sable's “Verify this team's import ZIP” procedure. Themis must reproduce the successful check and the changed-byte, wrong-tag and wrong-commit controls before signing off on origin.
+
 Return a version diff and policy matrix with separate rows for signing record presence, signature trust, and hardening.
 
 ## Acceptance cases
