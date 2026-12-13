@@ -8,6 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 FIXTURE = Path(__file__).with_name("notes.html")
 SAVED_STATUS = "- status: Saved"
+DETAILS_DESCRIPTION = "Example is the first note in this list."
 
 
 class NotesUITest(unittest.TestCase):
@@ -158,6 +159,21 @@ class NotesUITest(unittest.TestCase):
         self.page.locator("dialog").evaluate("dialog => { dialog.showModal = dialog.show; }")
         self.click_save_behind_details()
         self.assert_saved_state()
+
+    def assert_dialog_description_on_open(self, expected):
+        self.open_details_with_keyboard()
+        dialog = self.page.get_by_role("dialog", name="Note details", exact=True)
+        expect(dialog.get_by_text(DETAILS_DESCRIPTION, exact=True)).to_be_visible()
+        expect(dialog).to_have_accessible_description(expected)
+
+    def test_dialog_exposes_the_visible_note_description(self):
+        self.assert_dialog_description_on_open(DETAILS_DESCRIPTION)
+
+    def test_broken_description_reference_leaves_the_paragraph_visible(self):
+        self.page.locator("dialog").evaluate(
+            "el => el.setAttribute('aria-describedby', 'missing-description')"
+        )
+        self.assert_dialog_description_on_open("")
 
     def test_escape_returns_focus_to_details_button(self):
         opener = self.open_details_with_keyboard()

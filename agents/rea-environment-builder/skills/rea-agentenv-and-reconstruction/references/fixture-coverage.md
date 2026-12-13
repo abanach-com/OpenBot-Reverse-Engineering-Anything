@@ -119,7 +119,7 @@ In the directory containing the two reviewed files, run the bundled check. The t
 python -B check_notes_ui.py
 ```
 
-Expect nine passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+Expect eleven passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
 
 ### Keyboard checks
 
@@ -138,6 +138,17 @@ After recording the keyboard observations in each altered fixture, click Save as
 From a fresh page, press Tab three times to reach Note details, then press Enter. The dialog opens with focus on Close. Press Escape. Confirm that the dialog is hidden, the visible status reads `Details closed`, and Note details has keyboard focus again.
 
 In the control, an in-memory close handler focuses Reset. Both variants close the dialog and show the same status. The focus assertion must fail on the control, and Reset must actually have focus. Report the focused button along with the visible outcome. In this fixture, the original opener remains available throughout. [W3C modal dialog keyboard interaction](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboard-interaction) · [Web Platform Tests for focus after closing a dialog](https://github.com/web-platform-tests/wpt/blob/fd8f390197e119689114a49aa8e29fa2d94bbbcd/html/semantics/interactive-elements/the-dialog-element/focus-after-close.html).
+
+### Accessible description on opening Note details
+
+Open the dialog with the keyboard. Its accessible name is `Note details` and focus is on Close. Read the visible paragraph, then check the dialog with Playwright's `to_have_accessible_description()`. This fixture uses one short sentence as the description. [W3C guidance for modal dialogs](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#roles_states_properties) · [Playwright description assertion](https://playwright.dev/python/docs/api/class-locatorassertions#locator-assertions-to-have-accessible-description).
+
+| Fixture | Visible paragraph | Expected accessible description |
+| --- | --- | --- |
+| Bundled Notes | Example is the first note in this list. | Example is the first note in this list. |
+| In-memory copy with `aria-describedby` pointing to a missing ID | Example is the first note in this list. | Empty string |
+
+Record the visible text and the computed description separately. A claim about spoken output requires a test with the specific screen reader.
 
 ### Background Save while details are open
 
