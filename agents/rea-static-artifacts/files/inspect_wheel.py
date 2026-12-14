@@ -49,20 +49,51 @@ def read_metadata_file(wheel, member):
     return data
 
 
-def read_metadata(snapshot):
+def read_metadata(snapshot, kind="METADATA"):
     with ZipFile(io.BytesIO(snapshot)) as wheel:
         members = [entry for entry in wheel.infolist()
-                   if re.fullmatch(r"[^/\\]+\.dist-info/METADATA", entry.orig_filename)]
+                   if re.fullmatch(rf"[^/\\]+\.dist-info/{kind}", entry.orig_filename)]
+        if not members and kind == "WHEEL":
+            return None, None
         if len(members) != 1:
-            raise ValueError("Expected exactly one top-level .dist-info/METADATA member.")
+            raise ValueError(f"Expected exactly one top-level .dist-info/{kind} member.")
         member = members[0]
-        if member.compress_type not in (ZIP_STORED, ZIP_DEFLATED):
-            raise ValueError("Unsupported METADATA compression.")
+        file_type = stat.S_IFMT(member.external_attr >> 16) if member.create_system == 3 else 0
+        if (file_type not in (0, stat.S_IFREG) or member.flag_bits & 1
+                or member.compress_type not in (ZIP_STORED, ZIP_DEFLATED)):
+            raise ValueError(f"Unsupported {kind} member type or compression.")
         payload = read_metadata_file(wheel, member)
     message = BytesHeaderParser().parsebytes(payload)
     if message.defects:
-        raise ValueError("Malformed METADATA header block.")
+        raise ValueError(f"Malformed {kind} header block.")
     return member.filename, message
+
+
+def check_tags(snapshot, expected_member, filename_tags):
+    filename = {str(tag) for tag in filename_tags}
+    member, message = read_metadata(snapshot, "WHEEL")
+    result = {"member": expected_member, "filename_tags": sorted(filename), "status": "unverified"}
+    if member is None:
+        return {**result, "reason": "missing-wheel"}
+    if member != expected_member:
+        raise ValueError("WHEEL and METADATA must share a .dist-info directory.")
+    if not re.fullmatch(r"1\.[0-9]+", header(message, "Wheel-Version")):
+        return {**result, "reason": "unsupported-wheel-version"}
+    fields = message.get_all("Tag", [])
+    if not fields:
+        return {**result, "reason": "missing-tags"}
+    expanded = re.compile(r"[A-Za-z0-9_]+-[A-Za-z0-9_]+-[A-Za-z0-9_]+")
+    if not all(expanded.fullmatch(tag) for tag in filename):
+        return {**result, "reason": "invalid-filename-tag"}
+    declared = set()
+    for field in fields:
+        tag = str(field).strip(" \t")
+        if not expanded.fullmatch(tag):
+            return {**result, "reason": "invalid-wheel-tag"}
+        declared.add(tag.lower())
+    return {**result, "status": "match" if filename == declared else "mismatch",
+            "wheel_tags": sorted(declared), "filename_only": sorted(filename - declared),
+            "wheel_only": sorted(declared - filename)}
 
 
 def check_relative_path(name):
@@ -243,7 +274,7 @@ def declared_parameters(snapshot, member, function):
 
 
 def inspect_wheel(path, python_version, expected_digest, *, verify_record=False, console_script=None,
-                  parameters=None):
+                  parameters=None, verify_tags=False):
     if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", python_version):
         raise ValueError("Supply a final Python version such as 3.12.0.")
     target = Version(python_version)
@@ -257,7 +288,7 @@ def inspect_wheel(path, python_version, expected_digest, *, verify_record=False,
     if expected_digest is not None and digest != expected_digest.lower():
         raise ValueError("Input SHA-256 differs from the expected digest.")
 
-    filename_name, filename_version, _, _ = parse_wheel_filename(path.name)
+    filename_name, filename_version, _, filename_tags = parse_wheel_filename(path.name)
     member, message = read_metadata(snapshot)
     folder = member.removesuffix(".dist-info/METADATA")
     folder_name, separator, folder_version = folder.rpartition("-")
@@ -286,6 +317,8 @@ def inspect_wheel(path, python_version, expected_digest, *, verify_record=False,
         "version_matches": filename_version == directory_version == declared_version,
         "requires_python": requirement, "target_python": python_version, "python_result": python_result,
     }
+    if verify_tags:
+        report["tags"] = check_tags(snapshot, member.removesuffix("METADATA") + "WHEEL", filename_tags)
     if verify_record:
         report["record"] = check_record(snapshot, member.removesuffix("METADATA") + "RECORD")
     if console_script is not None:
@@ -300,6 +333,7 @@ def main():
     parser.add_argument("wheel", type=Path)
     parser.add_argument("--python", required=True, help="target interpreter version")
     parser.add_argument("--sha256", help="expected SHA-256 of the supplied wheel")
+    parser.add_argument("--check-tags", action="store_true", help="compare filename and WHEEL compatibility tags")
     parser.add_argument("--check-record", action="store_true", help="compare wheel members with RECORD")
     parser.add_argument("--console-script", metavar="NAME", help="locate the declared command's Python source member")
     parser.add_argument("--parameters", nargs=2, metavar=("MEMBER", "FUNCTION"),
@@ -307,7 +341,7 @@ def main():
     args = parser.parse_args()
     try:
         report = inspect_wheel(args.wheel, args.python, args.sha256, verify_record=args.check_record,
-                               console_script=args.console_script, parameters=args.parameters)
+                               console_script=args.console_script, parameters=args.parameters, verify_tags=args.check_tags)
     except (InvalidWheelFilename, InvalidName, InvalidVersion, InvalidSpecifier):
         parser.exit(2, "Unverified: invalid wheel identity or Python version specifier.\n")
     except (BadZipFile, OSError, RuntimeError, EOFError, zlib.error):

@@ -25,6 +25,8 @@ For an npm tarball with separate import and require declarations, [check the pac
 
 For a supplied Python wheel, follow the [wheel metadata check](references/wheel-metadata.md). Give Themis the original filename, wheel digest, metadata member, two identity checks and the verdict for the agreed Python version. When package contents are in scope, use the [RECORD check](references/wheel-metadata.md#check-files-against-record) and report the file count or the first discrepancy.
 
+When reviewing advertised wheel platforms, [compare filename and WHEEL tags](references/wheel-metadata.md#compare-filename-and-wheel-compatibility-tags). Give Themis the exact member and the tags found on each side.
+
 When the release promises Python source for a named console command, give Themis the exact declaration and matching member from the [console script check](references/wheel-metadata.md#locate-the-source-for-a-console-command). Record the result alongside the RECORD verdict.
 
 When a Python caller depends on argument order, [compare the two wheel declarations](references/wheel-metadata.md#check-positional-arguments-across-releases). Trace the same call on each side and give Themis the parameter that receives each positional value.

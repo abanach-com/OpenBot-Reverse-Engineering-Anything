@@ -22,6 +22,26 @@ Expect the member `packaging-25.0.dist-info/METADATA`, declared name `packaging`
 
 The default check reads a single snapshot of a regular local wheel up to 32 MiB. It opens one top-level `.dist-info/METADATA` file, stored or deflated, up to 256 KiB.
 
+## Compare filename and WHEEL compatibility tags
+
+A release filename can advertise a different interpreter, ABI or platform from the `Tag:` fields inside the wheel. Aster can compare those declarations using the same wheel snapshot and original filename. For the public control above, both sources declare `py3-none-any`. [PyPA wheel format](https://packaging.python.org/en/latest/specifications/binary-distribution-format/#file-contents) · [Compressed tag sets](https://packaging.python.org/en/latest/specifications/platform-compatibility-tags/#compressed-tag-sets).
+
+```sh
+python -IB imported/inspect_wheel.py packaging-25.0-py3-none-any.whl --python 3.12 --sha256 29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484 --check-tags
+```
+
+Themis can independently expand the last three filename fields by taking each combination of their dot-separated values. For example, `py310.py311-none-any` declares two tags. Compare the resulting set with every expanded `Tag:` header in the top-level `WHEEL` beside `METADATA`. Order and duplicate declarations do not change the set.
+
+- **Match.** `tags.filename_tags` and `tags.wheel_tags` agree.
+- **Mismatch.** Keep the wheel digest, `tags.member`, `tags.filename_only` and `tags.wheel_only`. Report a metadata warning. Whether the release runs on a particular platform requires a separate test.
+- **Unverified.** A missing member, missing tags, unsupported wheel format or unusable tag can leave the comparison undecided. Read the reason in the JSON report. Ambiguous members, malformed headers or unreadable data give exit code 2.
+
+To repeat the packaged test after building the team ZIP, run the command below. Its synthetic wheel has matching tags in reverse order. Removing one declaration and recalculating the complete `RECORD` leaves file integrity at `match`, while the tag check reports `py311-none-any` only in the filename.
+
+```sh
+python -B scripts/test_wheel_metadata.py WheelMetadataTests.test_filename_and_wheel_tags_with_consistent_record
+```
+
 ## Check files against RECORD
 
 When the agreed scope includes the package contents, Aster can compare the regular files in that same snapshot with the CSV rows in its metadata directory's `RECORD`. Use the original release filename and the agreed whole-wheel digest. The following example uses the public sample above. [Wheel format](https://github.com/python/packaging.python.org/blob/5a968d27591a17eee361fcdab707d6532ee69276/source/specifications/binary-distribution-format.rst#the-dist-info-directory).

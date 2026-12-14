@@ -22,6 +22,7 @@ HEADERS = "Metadata-Version: 2.4\nName: Demo.Notes\nVersion: 1.0.0\n"
 ENTRY_POINTS = "demo_notes-1.0.dist-info/entry_points.txt"
 COMMAND = b"[console_scripts]\nDemo-Notes = demo_notes.cli : main [export]\n"
 RECORD = "demo_notes-1.0.dist-info/RECORD"
+WHEEL = "demo_notes-1.0.dist-info/WHEEL"
 NOTE = "demo_notes/note, example.txt"
 
 
@@ -35,7 +36,7 @@ def record_fixture():
     files = {
         NOTE: b"alpha\n",
         MEMBER: (HEADERS + "\n").encode(),
-        "demo_notes-1.0.dist-info/WHEEL": (
+        WHEEL: (
             b"Wheel-Version: 1.0\nGenerator: fixture\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
         ),
     }
@@ -136,6 +137,60 @@ class WheelMetadataTests(unittest.TestCase):
     def checked_record(self):
         digest = hashlib.sha256(self.wheel.read_bytes()).hexdigest()
         return self.report("3.12.0", "--sha256", digest, "--check-record")["record"]
+
+    def test_filename_and_wheel_tags_with_consistent_record(self):
+        self.wheel = self.wheel.with_name("demo_notes-1.0-1-py310.py311-none-any.whl")
+        py310 = "py310-none-any"
+        py311 = "py311-none-any"
+        py312 = "py312-none-any"
+        for declared, status, filename_only, wheel_only in (
+            ([py311, py310, py311], "match", [], []),
+            ([py310], "mismatch", [py311], []),
+            ([py311, py312], "mismatch", [py310], [py312]),
+        ):
+            with self.subTest(declared=declared):
+                files, _ = record_fixture()
+                files[WHEEL] = ("Wheel-Version: 1.0\n" + "".join(f"Tag: {tag}\n" for tag in declared)).encode()
+                rows = [record_row(path, data) for path, data in files.items()]
+                self.write_record_wheel(files, [*rows, (RECORD, "", "")])
+                report = self.report("3.11", "--check-tags", "--check-record")
+                self.assertEqual(report["record"]["status"], "match")
+                self.assertEqual(report["tags"], {
+                    "status": status, "member": WHEEL, "filename_tags": [py310, py311],
+                    "wheel_tags": sorted(set(declared)), "filename_only": filename_only, "wheel_only": wheel_only,
+                })
+
+    def test_missing_or_unusable_wheel_tag_evidence(self):
+        for contents, reason in (
+            (None, "missing-wheel"),
+            ("Wheel-Version: 1.0\n\nTag: py3-none-any\n", "missing-tags"),
+            ("Wheel-Version: 1.0\nTag: py3-none-any\nTag: cp311-none\n", "invalid-wheel-tag"),
+            ("Wheel-Version: 1.0\nTag: py2.py3-none-any\n", "invalid-wheel-tag"),
+            ("Wheel-Version: 2.0\nTag: py3-none-any\n", "unsupported-wheel-version"),
+        ):
+            with self.subTest(reason=reason, contents=contents):
+                self.make_wheel()
+                if contents is not None:
+                    with ZipFile(self.wheel, "a") as wheel:
+                        wheel.writestr(WHEEL, contents)
+                tags = self.report("3.12", "--check-tags")["tags"]
+                self.assertEqual(tags, {"status": "unverified", "reason": reason,
+                                        "member": WHEEL, "filename_tags": ["py3-none-any"]})
+                self.assertNotIn("tags", self.report())
+
+    def test_tags_require_one_bounded_wheel_in_the_metadata_directory(self):
+        contents = b"Wheel-Version: 1.0\nTag: py3-none-any\n"
+        for members in (
+            [("other-1.0.dist-info/WHEEL", contents)],
+            [(WHEEL, contents), ("other-1.0.dist-info/WHEEL", contents)],
+            [(WHEEL, contents + b"\n" + b"x" * (256 * 1024))],
+        ):
+            self.make_wheel()
+            with ZipFile(self.wheel, "a", compression=ZIP_DEFLATED) as wheel:
+                for name, data in members:
+                    wheel.writestr(name, data)
+            result = self.call("3.12", "--check-tags")
+            self.assertEqual((result.returncode, result.stdout), (2, ""))
 
     def test_record_matches_regular_files_and_skips_legacy_signatures(self):
         files, rows = record_fixture()
