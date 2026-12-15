@@ -64,6 +64,8 @@ For a question about a direct dependency, give Mira the selected versioned PURL 
 
 For a license evidence question, give Mira the exact versioned PURL and both release hashes. In the Notes fixtures, `--license-evidence pkg:generic/renderer@1.0.0` reports a new Apache-2.0 observation while the renderer still declares MIT. Themis can verify the candidate row at `/components/0/evidence/licenses/2`. If a producer omits the evidence, record the comparison as unknown. Request the underlying notice or source before drawing a licensing conclusion.
 
+For a component hash review, give Mira a versioned PURL and both release digests. With the bundled `notes-hash` inventories, `--component-sha256 pkg:generic/sample-config@1.0` detects a different declared SHA-256 while the version and license stay the same. Themis can hash the uncompressed `config.json` member of each generated ZIP to check the claim. Keep a missing or ambiguous component hash as unknown.
+
 For a component scope review, Mira also compares `declared_scope` and `effective_scope` across every top-level component. In `notes-scope-baseline.cdx.json` and `notes-scope-candidate.cdx.json`, omitting `scope` in the candidate keeps `renderer` at effective `required` (`effective_scope: unchanged`) while promoting the `GPL-3.0-only` `helper` from `excluded` to effective `required` (`effective_scope: changed`) with `version` and `licenses` unchanged. Themis verifies the raw `scope` fields at `/components/0` and `/components/1` and confirms that unsupported values yield `effective_scope: unknown`. Sable records the policy impact separately and asks Aster for package inclusion evidence when needed.
 
 ### Check TypeScript declarations in a packed npm release

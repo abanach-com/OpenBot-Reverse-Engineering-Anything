@@ -107,3 +107,24 @@ Keep both document hashes and component JSON Pointers for Themis and Sable. Use 
 | Set `"scope": "dev"` (or `null`) | `changed` | `unknown` |
 
 Any non-string value or value outside `required`, `optional`, and `excluded` produces `effective_scope: unknown` instead of falling back to `required`. This check compares BOM scope declarations only; proof that a component is shipped or reachable at runtime requires package or binary evidence from Aster, Flint or REA.
+
+## Compare a component's declared SHA-256
+
+Use `--component-sha256 PURL` to compare one component's hash even when its version and license agree. Choose an exact, versioned package URL from the top-level `components` list. Keep the whole release hash and the component hash as separate fields in the handoff. [CycloneDX 1.6 component hashes](https://github.com/CycloneDX/specification/blob/e833d732337dd33aceb45ff1991f896796f1e5e7/schema/bom-1.6.schema.json#L949-L954).
+
+For the packaged exercise, Orion runs the usual TASK-05 release-pair generator. Mira's two `notes-hash` inventories identify the uncompressed `config.json` member of those ZIPs as `pkg:generic/sample-config@1.0`. Both inventories declare version 1.0 and MIT. Run the command from Mira's workspace.
+
+```sh
+python -IB imported/compare_components.py imported/notes-hash-baseline.cdx.json imported/notes-hash-candidate.cdx.json --baseline-sha256 1d40ba1f482b4a9b812b0ee6fe4d5f783c1d3de81fc2cbf12f1c466ece9c5c1e --candidate-sha256 56ff97c91e4a367e0f540b4b4e0f6fcb46b8af8fe17edd29f0345d90f5111d8d --component-sha256 pkg:generic/sample-config@1.0
+```
+
+Expect `component_sha256.status` to be `changed`. Both hash entries are at `/components/0/hashes/0`. The baseline value starts with `62a92cd9` and the candidate value with `3e6695b5`. Themis can independently hash the same uncompressed member in each generated ZIP. Run these commands in the directory containing the ZIPs.
+
+```sh
+unzip -p baseline.zip config.json | sha256sum
+unzip -p candidate.zip config.json | sha256sum
+```
+
+Compare the baseline with a copy of itself after uppercasing the digest or reordering hash entries. Expect `unchanged`. Remove the selected SHA-256 or add a second SHA-256 entry and expect `unknown`. Each usable side retains its value and JSON Pointer. A different algorithm cannot supply a missing SHA-256.
+
+On real releases, record what each producer hashed. A changed declaration warrants checking the identified files. A claim about changed bytes needs independently measured hashes for comparable artifacts, such as the same member in both packages.

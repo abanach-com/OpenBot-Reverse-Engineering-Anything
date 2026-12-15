@@ -1,0 +1,39 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "task05-demo",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1d40ba1f482b4a9b812b0ee6fe4d5f783c1d3de81fc2cbf12f1c466ece9c5c1e"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "file",
+      "name": "sample-config",
+      "version": "1.0",
+      "purl": "pkg:generic/sample-config@1.0",
+      "description": "The uncompressed config.json member of the example release ZIP.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "62a92cd956a686a92c788388dd8078640c027860b121f9a6d591a6f392bfb2ac"
+        }
+      ]
+    }
+  ]
+}

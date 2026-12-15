@@ -1,4 +1,4 @@
-"""Check the packaged CycloneDX dependency and license evidence exercises for https://github.com/nightly-labs/openbot."""
+"""Check the packaged CycloneDX selected-component exercises for https://github.com/nightly-labs/openbot."""
 
 import hashlib
 import json
@@ -34,9 +34,9 @@ class SelectedComponentTests(unittest.TestCase):
                 for side in ("baseline", "candidate")
             )
 
-    def call(self, *, source=NOTES, digest=SUBJECT, license_source=None):
+    def call(self, *, source=NOTES, digest=SUBJECT, baseline_digest=SUBJECT, license_source=None, hash_source=None):
         args = [sys.executable, "-B", "-I", "-S", str(self.helper)]
-        for side, doc, sha in (("baseline", self.before, SUBJECT), ("candidate", self.after, digest)):
+        for side, doc, sha in (("baseline", self.before, baseline_digest), ("candidate", self.after, digest)):
             path = self.root / f"{side}.json"
             path.write_bytes(json.dumps(doc).encode("utf-8"))
             args.extend([str(path), f"--{side}-sha256", sha])
@@ -44,6 +44,8 @@ class SelectedComponentTests(unittest.TestCase):
             args.extend(["--direct-dependencies", source])
         if license_source is not None:
             args.extend(["--license-evidence", license_source])
+        if hash_source is not None:
+            args.extend(["--component-sha256", hash_source])
         return subprocess.run(args, capture_output=True, text=True, timeout=10)
 
     def report(self, **kwargs):
@@ -172,8 +174,73 @@ class SelectedComponentTests(unittest.TestCase):
         self.assertEqual(report["license_evidence"]["added"], ["Apache-2.0"])
         self.assertEqual(report["baseline"]["license_evidence"]["component_pointer"], "/metadata/component")
 
+    def test_packaged_component_hashes_match_generated_zip_members(self):
+        generator = self.root / "make_release_pair.py"
+        with ZipFile(BUNDLE) as bundle:
+            generator.write_bytes(bundle.read("agents/rea-commander/files/make_release_pair.py"))
+            prefix = "agents/rea-component-inventory/files/notes-hash-"
+            self.before, self.after = (json.loads(bundle.read(prefix + side + ".cdx.json"))
+                                       for side in ("baseline", "candidate"))
+        archives = self.root / "archives"
+        subprocess.run([sys.executable, "-IB", generator, archives], capture_output=True, check=True, timeout=10)
+        hashes = {}
+        for side in ("baseline", "candidate"):
+            path = archives / f"{side}.zip"
+            with ZipFile(path) as archive:
+                hashes[side] = hashlib.sha256(archive.read("config.json")).hexdigest()
+        report = self.report(source=None, hash_source="pkg:generic/sample-config@1.0",
+                             baseline_digest=hashlib.sha256((archives / "baseline.zip").read_bytes()).hexdigest(),
+                             digest=hashlib.sha256((archives / "candidate.zip").read_bytes()).hexdigest())
+        self.assertNotEqual(hashes["baseline"], hashes["candidate"])
+        self.assertEqual(report["component_sha256"]["status"], "changed")
+        row, = report["components"]
+        self.assertEqual((row["version"], row["licenses"]), ("unchanged", "unchanged"))
+        for side in hashes:
+            self.assertEqual(report[side]["component_sha256"], {
+                "component_pointer": "/components/0", "hash_pointer": "/components/0/hashes/0", "sha256": hashes[side],
+            })
+
+    def test_component_hash_ignores_order_and_hex_case(self):
+        value = hashlib.sha256(b"renderer").hexdigest()
+        sha512 = {"alg": "SHA-512", "content": hashlib.sha512(b"renderer").hexdigest()}
+        self.before["components"][0]["hashes"] = [{"alg": "SHA-256", "content": value}, sha512]
+        self.after["components"][0]["hashes"] = [sha512, {"alg": "SHA-256", "content": value.upper()}]
+        self.after["components"].reverse()
+        report = self.report(hash_source=RENDERER, license_source=RENDERER)
+        self.assertEqual(report["component_sha256"], {"source_purl": RENDERER, "status": "unchanged"})
+        self.assertEqual(report["candidate"]["component_sha256"]["hash_pointer"], "/components/1/hashes/1")
+        self.assertEqual(report["candidate"]["component_sha256"]["sha256"], value)
+        self.assertEqual(report["license_evidence"]["status"], "changed")
+        self.assertEqual(report["direct_dependencies"]["status"], "changed")
+
+    def test_missing_ambiguous_and_invalid_component_hashes(self):
+        valid = {"alg": "SHA-256", "content": "a" * 64}
+        self.before["components"][0]["hashes"] = [valid]
+        for rows in (None, [], [{"alg": "SHA-512", "content": "1" * 128}], [valid, valid],
+                     [valid, {**valid, "content": "b" * 64}], [valid, None],
+                     [{"alg": "SHA-256", "content": "x" * 64}], [{"alg": "SHA-256", "content": 23}]):
+            with self.subTest(rows=rows):
+                self.after["components"][0]["hashes"] = rows
+                report = self.report(source=None, hash_source=RENDERER)
+                self.assertEqual(report["component_sha256"]["status"], "unknown")
+                self.assertIn("unknown", report["candidate"]["component_sha256"])
+                self.assertNotIn("sha256", report["candidate"]["component_sha256"])
+
+    def test_component_hash_requires_unique_top_level_purl_and_bound_releases(self):
+        self.after["components"][0]["hashes"] = [{"alg": "SHA-256", "content": SUBJECT}]
+        self.after["components"][1]["components"] = [deepcopy(self.after["components"][0])]
+        for purl in (NOTES, RENDERER, "pkg:generic/missing@1"):
+            report = self.report(source=None, hash_source=purl)
+            self.assertEqual(report["component_sha256"]["status"], "unknown")
+            self.assertIn("unknown", report["candidate"]["component_sha256"])
+        for kwargs in ({"hash_source": "pkg:generic/renderer"}, {"hash_source": RENDERER, "digest": "0"*64}):
+            run = self.call(source=None, **kwargs)
+            self.assertEqual((run.returncode, run.stdout), (2, ""))
+
     def test_scope_and_release_binding(self):
         default = self.report(source=None)
+        self.assertNotIn("component_sha256", default)
+        self.assertNotIn("component_sha256", default["candidate"])
         self.assertNotIn("license_evidence", default)
         self.assertNotIn("license_evidence", default["candidate"])
         self.assertNotIn("direct_dependencies", default)

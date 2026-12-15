@@ -191,6 +191,29 @@ def license_id_evidence(source_purl, components, purls):
     return {**evidence, "observed_ids": observations}
 
 
+def component_sha256_evidence(source_purl, components, purls):
+    pointer, source = select_component(components, purls, source_purl)
+    if source is None or pointer == "/metadata/component":
+        return {"unknown": "missing or ambiguous top-level component PURL"}
+    evidence = {"component_pointer": pointer}
+    hashes = source.get("hashes")
+    if not isinstance(hashes, list):
+        return {**evidence, "unknown": "missing or invalid component hashes"}
+    matches = []
+    for index, row in enumerate(hashes):
+        if not isinstance(row, dict) or not isinstance(row.get("alg"), str):
+            return {**evidence, "unknown": "invalid component hash entry", "hash_pointer": f"{pointer}/hashes/{index}"}
+        if row["alg"] == "SHA-256":
+            matches.append((index, row.get("content")))
+    if len(matches) != 1:
+        return {**evidence, "unknown": "expected exactly one component SHA-256"}
+    index, content = matches[0]
+    evidence["hash_pointer"] = f"{pointer}/hashes/{index}"
+    if not isinstance(content, str) or not re.fullmatch(r"[0-9A-Fa-f]{64}", content):
+        return {**evidence, "unknown": "invalid component SHA-256"}
+    return {**evidence, "sha256": content.lower()}
+
+
 def compare_sets(source_purl, left, right):
     return {"source_purl": source_purl, "status": "unchanged" if left == right else "changed",
             "added": sorted(right - left), "removed": sorted(left - right)}
@@ -210,7 +233,7 @@ def compare_license_evidence(source_purl, before, after):
     return compare_sets(source_purl, before["observed_ids"].keys(), after["observed_ids"].keys())
 
 
-def inventory(path, release_hash, receipt=None, *, dependency_source=None, license_source=None):
+def inventory(path, release_hash, receipt=None, *, dependency_source=None, license_source=None, hash_source=None):
     if not re.fullmatch(r"[a-fA-F0-9]{64}", release_hash):
         raise ValueError("expected a SHA-256 release digest")
     with path.open("rb") as stream:
@@ -244,13 +267,15 @@ def inventory(path, release_hash, receipt=None, *, dependency_source=None, licen
             "declared_scope": declared_scope,
             "effective_scope": effective_scope,
         })
-    if dependency_source is not None or license_source is not None:
+    if any(source is not None for source in (dependency_source, license_source, hash_source)):
         components = component_locations(doc)
         refs, purls = document_id_counts(doc)
         if dependency_source is not None:
             identity["direct_dependencies"] = dependency_evidence(doc, dependency_source, components, refs, purls)
         if license_source is not None:
             identity["license_evidence"] = license_id_evidence(license_source, components, purls)
+        if hash_source is not None:
+            identity["component_sha256"] = component_sha256_evidence(hash_source, components, purls)
     return identity, rows
 
 
@@ -324,11 +349,13 @@ def main():
                         help="compare outgoing dependsOn declarations for one exact versioned package URL")
     parser.add_argument("--license-evidence", metavar="PURL",
                         help="compare observed license IDs for one exact versioned package URL")
+    parser.add_argument("--component-sha256", metavar="PURL",
+                        help="compare declared SHA-256 for one top-level component by its exact versioned package URL")
     args = parser.parse_args()
-    if args.direct_dependencies is not None and not supported_purl(args.direct_dependencies):
-        parser.error("--direct-dependencies requires an unqualified, versioned package URL")
-    if args.license_evidence is not None and not supported_purl(args.license_evidence):
-        parser.error("--license-evidence requires an unqualified, versioned package URL")
+    for option in ("direct_dependencies", "license_evidence", "component_sha256"):
+        purl = getattr(args, option)
+        if purl is not None and not supported_purl(purl):
+            parser.error(f"--{option.replace('_', '-')} requires an unqualified, versioned package URL")
     if args.spdx_logic and SPDX_PARSER is None:
         parser.exit(2, "--spdx-logic needs packaging and license-expression in the Python environment\n")
     inventories = {}
@@ -338,6 +365,7 @@ def main():
             report[side], inventories[side] = inventory(
                 getattr(args, side), getattr(args, side + "_sha256"), getattr(args, side + "_receipt"),
                 dependency_source=args.direct_dependencies, license_source=args.license_evidence,
+                hash_source=args.component_sha256,
             )
         except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
             message = str(error) if type(error) is ValueError else "unreadable or invalid SBOM"
@@ -353,6 +381,14 @@ def main():
         report["license_evidence"] = compare_license_evidence(
             args.license_evidence, report["baseline"]["license_evidence"], report["candidate"]["license_evidence"]
         )
+    if args.component_sha256 is not None:
+        report["scope"] += " and the selected component's declared SHA-256"
+        left = report["baseline"]["component_sha256"].get("sha256")
+        right = report["candidate"]["component_sha256"].get("sha256")
+        status = "unknown"
+        if left is not None and right is not None:
+            status = "unchanged" if left == right else "changed"
+        report["component_sha256"] = {"source_purl": args.component_sha256, "status": status}
     print(json.dumps(report, indent=2))
 
 
