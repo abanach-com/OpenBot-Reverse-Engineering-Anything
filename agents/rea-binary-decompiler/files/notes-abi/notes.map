@@ -1,0 +1,3 @@
+/* Notes fixture for https://github.com/nightly-labs/openbot. */
+NOTES_1.0 { global: notes_catalog_version; };
+NOTES_2.0 { global: notes_index_version; } NOTES_1.0;

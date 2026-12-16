@@ -26,7 +26,8 @@ WORKSPACE_FILES = {
     "rea-binary-decompiler": (
         "NATIVE_PROVIDER_CHECKLIST.md", "read_elf_header.py",
         "notes-abi/baseline.c", "notes-abi/body-only.c", "notes-abi/changed.c",
-        "notes-abi/rebuild-paths.sh",
+        "notes-abi/rebuild-paths.sh", "notes-abi/build-versions.sh",
+        "notes-abi/versioned.c", "notes-abi/version-client.c", "notes-abi/notes.map",
     ),
     "rea-static-artifacts": ("ARTIFACT_ROUTING_GUIDE.md", "catalog_npm_release.py", "inspect_wheel.py"),
     "rea-web-electron": ("ELECTRON_WEB_CHECKLIST.md",),

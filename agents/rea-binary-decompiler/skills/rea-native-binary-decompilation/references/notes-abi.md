@@ -86,3 +86,34 @@ abidiff --no-default-suppression left/mapped.so control/mapped.so
 ```
 
 Give Sable the source and artifact hashes, the comparison outcomes and the scoped DWARF observations. Share directory aliases when reporting outside the build host. The `.text` comparison covers that section alone. Whole-file equality applies to the recorded toolchain, inputs and path variation. A different toolchain or an additional source of variation requires its own rebuild.
+
+## Match a caller's required symbol version
+
+An existing client can require a particular version of an exported function. Here all three libraries have the SONAME `libnotes.so.1`, both version nodes and the public C declaration `int notes_lookup(int)`. The question is whether each library supplies the version of that function recorded in the client. [GNU ld 2.42 version scripts and symbol aliases](https://sourceware.org/binutils/docs-2.42/ld.html#VERSION).
+
+On Linux x86-64 with Bash, GCC and GNU Binutils, start in Flint's workspace. The script builds only the packaged sources in a new directory and records static reports without starting either client.
+
+```sh
+bash imported/notes-abi/build-versions.sh notes-versions
+cd notes-versions || exit 1
+sha256sum -c SHA256SUMS
+readelf --version
+grep -w UND old-client.dynsym | grep notes_lookup
+cat old-client.versions old-client.dynamic
+for release in baseline candidate control; do
+    grep SONAME "$release/libnotes.so.1.dynamic"
+    grep 'notes_.*@' "$release/libnotes.so.1.dynsym"
+done
+```
+
+1. In the old client's dynamic symbol table, locate the undefined (`UND`) function `notes_lookup@NOTES_1.0`. Match its parenthesized version index to the entry under `File: libnotes.so.1` in the client's version needs. Confirm that library in its `NEEDED` entries. Repeat with the new client for `NOTES_2.0`.
+2. In each provider, check the SONAME and the full name on each **defined** global function row. GNU readelf displays the default definition with `@@` and an additional, non-default definition with `@`. Either definition can supply a client requesting that exact version.
+3. Record the client and provider hashes, reader version, requirement index, provider name and matching rows. For an absent pair, retain the complete dynamic table as evidence of coverage. A missing or unreadable version table leaves the match unverified.
+
+| Library | Defined versions of `notes_lookup` | Old client requires 1.0 | New client requires 2.0 |
+| --- | --- | --- | --- |
+| Baseline | `@@NOTES_1.0` | Present | Absent |
+| Candidate | `@@NOTES_2.0` | Absent | Present |
+| Control | `@NOTES_1.0` and `@@NOTES_2.0` | Present | Present |
+
+In the candidate, `notes_catalog_version@@NOTES_1.0` still explains why the old version node appears. Themis should cite the function associated with each version. These results cover the selected import and provider. Runtime evidence for another release requires a separate observation.

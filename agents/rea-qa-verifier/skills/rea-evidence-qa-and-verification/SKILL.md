@@ -21,6 +21,8 @@ For TASK-01, verify the baseline and candidate ELF hashes and confirm the same p
 
 For the TASK-05 package sample, verify each member case against both ZIP identities. Compare the baseline parent with itself as a control and expect an empty change list. A passing control alone covers neither the candidate nor its packaging rules.
 
+For the TASK-01 versioned Notes caller, independently match the undefined function and its version index to the provider in the caller’s version needs. Check the full defined function names in each library’s dynamic symbol table. Cite the row or record missing coverage. The control must expose both versions of the same function.
+
 For the Notes build directory case, independently compare the complete ELF files and resolve the types of `notes_lookup` in both mapped outputs. In the changed-source control check the input hash, the code section and the same public signature. Preserve the observed byte difference even when signature comparison passes.
 
 For the TASK-05 GNU tar file-list exercise, independently list the two regular files in each archive. Match complete records by name, including their headers and padding, then compare the remaining bytes. Repeat the sorted-list and changed-content controls before attributing the fixture mismatch to order. [GNU tar reproducibility](https://www.gnu.org/software/tar/manual/html_section/Reproducibility.html).

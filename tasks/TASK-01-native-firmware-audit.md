@@ -46,6 +46,10 @@ Assign Flint the exported function `notes_lookup` on Linux x86-64. The three ori
 
 Themis independently reads both type declarations and records the input order, tool version, report locators and scope. The Commander keeps the signature verdict separate from runtime behavior.
 
+## Match an existing caller to a versioned ELF export
+
+Give Flint the old Notes client and the three `libnotes.so.1` builds from the symbol-version exercise in his Notes ABI reference. For each library, report whether it supplies the exact function and version requested by that same client. The baseline and the control should supply `notes_lookup@NOTES_1.0`. The candidate should supply only version 2 of that function, even though its version 1 node survives. Themis repeats the static reads, links the client’s version index to its provider, and checks the new client's requirement against the control. Return the input hashes and matching rows. Missing tables leave the affected claim unverified.
+
 ## Upstream references
 
 [PE imports](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/pe-imports.md), [ELF dependencies](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/elf-dependencies.md), [Devicetree inventory](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/devicetree.md).

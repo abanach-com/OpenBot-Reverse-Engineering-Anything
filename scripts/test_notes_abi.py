@@ -1,6 +1,7 @@
 """Check the Notes ELF exercise shipped for https://github.com/nightly-labs/openbot."""
 
 import os
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -147,6 +148,62 @@ class NotesAbiTests(unittest.TestCase):
     def test_other_typed_export_does_not_cover_selected_export(self):
         self.assertEqual(self.read_types("partial.so", "notes_other"), (INT, INT))
         self.assertIsNone(self.read_types("partial.so"))
+
+
+class NotesSymbolVersionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        sources = Path(tmp.name)
+        cls.work = sources / "versioned builds"
+        with ZipFile(BUNDLE) as archive:
+            for name in ("build-versions.sh", "notes.map", "version-client.c", "versioned.c"):
+                (sources / name).write_bytes(archive.read(f"{FIXTURES}/{name}"))
+        subprocess.run(["bash", sources / "build-versions.sh", cls.work], check=True, timeout=30)
+        subprocess.run(["sha256sum", "--check", "--status", "SHA256SUMS"], cwd=cls.work, check=True)
+
+    def test_clients_name_the_provider_and_required_function_version(self):
+        for client, version in (("old-client", "NOTES_1.0"), ("new-client", "NOTES_2.0")):
+            with self.subTest(client=client):
+                symbols = (self.work / f"{client}.dynsym").read_text()
+                pattern = rf"FUNC\s+GLOBAL\s+DEFAULT\s+UND\s+notes_lookup@{re.escape(version)} \((\d+)\)$"
+                indices = re.findall(pattern, symbols, re.MULTILINE)
+                self.assertEqual(len(indices), 1)
+                needs = (self.work / f"{client}.versions").read_text()
+                self.assertRegex(needs, rf"File: libnotes\.so\.1\s+Cnt: 1\n[^\n]*"
+                                        rf"Name: {re.escape(version)}\s+Flags: none\s+Version: {indices[0]}\b")
+                self.assertIn("Shared library: [libnotes.so.1]", (self.work / f"{client}.dynamic").read_text())
+
+    def test_libraries_keep_both_nodes_but_change_one_export(self):
+        old = "notes_lookup@@NOTES_1.0"
+        new = "notes_lookup@@NOTES_2.0"
+        for release, selected in (("baseline", {old}), ("candidate", {new}),
+                                  ("control", {"notes_lookup@NOTES_1.0", new})):
+            with self.subTest(release=release):
+                directory = self.work / release
+                self.assertIn("Library soname: [libnotes.so.1]", (directory / "libnotes.so.1.dynamic").read_text())
+                symbols = (directory / "libnotes.so.1.dynsym").read_text()
+                functions = set(re.findall(r"FUNC\s+GLOBAL\s+DEFAULT\s+\d+\s+(notes_\S+)$", symbols, re.MULTILINE))
+                self.assertEqual(functions, selected | {"notes_catalog_version@@NOTES_1.0",
+                                                        "notes_index_version@@NOTES_2.0"})
+
+    def test_original_clients_with_each_library(self):
+        for client, expected in (("old-client", ("17", None, "17")), ("new-client", (None, "27", "27"))):
+            for release, value in zip(("baseline", "candidate", "control"), expected):
+                with self.subTest(client=client, release=release):
+                    result = subprocess.run(
+                        [self.work / client], cwd=self.work, text=True, capture_output=True, timeout=10,
+                        env={"LC_ALL": "C", "LD_LIBRARY_PATH": str(self.work / release)},
+                    )
+                    if value is None:
+                        required = "NOTES_1.0" if client == "old-client" else "NOTES_2.0"
+                        self.assertEqual(result.returncode, 127, result.stderr)
+                        self.assertIn(f"undefined symbol: notes_lookup, version {required}", result.stderr)
+                        self.assertEqual(result.stdout, "")
+                    else:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, value + "\n")
 
 
 if __name__ == "__main__":
