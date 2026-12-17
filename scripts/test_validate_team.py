@@ -52,6 +52,45 @@ class SensitiveTextTests(unittest.TestCase):
                 check_sensitive_text(f"{field}: {value}", "fixture.md")
 
 
+class RepositoryIdentityTests(unittest.TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.artifact = Path(directory.name) / "notes.txt"
+        self.artifact.write_bytes(b"Notes")
+        self.digest = sha256(b"Notes").hexdigest()
+        self.helper = ROOT / "agents/rea-security-exposure/files/check_repository_id.py"
+
+    def statement(self, digest, certificate):
+        return {"verificationResult": {"statement": {"subject": [{"digest": {"sha256": digest}}]},
+                                       "signature": {"certificate": certificate}}}
+
+    def assert_verdict(self, report, expected, code, prefix):
+        result = subprocess.run([sys.executable, "-IB", self.helper, self.artifact, "--expected-id", expected],
+                                input=json.dumps(report), capture_output=True, text=True)
+        self.assertEqual(result.returncode, code, result.stderr)
+        self.assertTrue(result.stdout.startswith(prefix), result.stdout)
+
+    def test_only_the_certificate_covering_the_file_counts(self):
+        other = self.statement("0" * 64, {"sourceRepositoryIdentifier": "1"})
+        selected = self.statement(self.digest, {"sourceRepositoryIdentifier": "12"})
+        selected["verificationResult"]["statement"]["subject"].insert(0, {"digest": {"sha256": "f" * 64}})
+        self.assert_verdict([other, selected], "12", 0, "match: /1/")
+        self.assert_verdict([other, selected], "1", 1, "mismatch: /1/")
+
+    def test_missing_policy_or_certificate_id_is_unverified(self):
+        row = self.statement(self.digest, {"sourceRepositoryIdentifier": "12"})
+        self.assert_verdict([row], "", 2, "unverified:")
+        row = self.statement(self.digest, {"sourceRepositoryOwnerIdentifier": "12"})
+        self.assert_verdict([row], "12", 2, "unverified:")
+
+    def test_absent_or_ambiguous_subject_and_raw_bundle_are_unverified(self):
+        row = self.statement(self.digest, {"sourceRepositoryIdentifier": "12"})
+        for rows in ([], [row, row], {"dsseEnvelope": {}}, [self.statement("0" * 64, {})]):
+            with self.subTest(rows=rows):
+                self.assert_verdict(rows, "12", 2, "unverified:")
+
+
 class ManifestTests(unittest.TestCase):
     def test_duplicate_fields_are_rejected_before_interpretation(self):
         with self.assertRaisesRegex(ValidationError, "duplicate JSON field"):

@@ -4,15 +4,16 @@ Use this [OpenBot](https://github.com/nightly-labs/openbot) check when the relea
 
 ## Agree on the inputs
 
-Before opening the attestation, record the expected repository, signer workflow, required source commit or ref, and predicate type. Obtain that policy from the release owner or an independently approved release record. For a reusable workflow, identify the workflow that actually signs. Keep the approved artifact, its attestation bundle, and independently obtained trusted roots as three separate inputs. Record their SHA-256 values, the origin and retrieval date of the roots, and the verifier version.
+Before opening the attestation, record the expected repository name and numeric ID, signer workflow, required source commit or ref, and predicate type. Obtain that policy from the release owner or an independently approved release record. For a reusable workflow, identify the workflow that actually signs. Keep the approved artifact, its attestation bundle, and independently obtained trusted roots as three separate inputs. Record their SHA-256 values, the origin and retrieval date of the roots, and the verifier version.
 
 ## Verify this team's import ZIP
 
 Starting with v1.24.0, each team release includes the import ZIP, its checksum and a detached Sigstore bundle named `OpenBot-Reverse-Engineering-Anything.zip.sigstore.json`. The tag workflow signs the ZIP from the completed validation job. This lets a recipient check the downloaded bytes before importing any agents.
 
 1. Agree on the release tag and its full Git commit through the reviewer's trusted release record. Set `RELEASE_TAG` and `RELEASE_COMMIT` to those values. For an annotated tag, use the commit the tag points to.
-2. Stage the ZIP and its matching bundle from that release in the offline directory. Prepare `trusted-root.jsonl` independently using `gh attestation trusted-root` on a trusted connected machine. Use a GitHub CLI that supports the flags below.
-3. Run this command in Bash in the offline directory. Keep the JSON result with the approved policy.
+2. Freeze the numeric repository ID in the release policy. During connected preparation the reviewer can obtain it with `gh api repos/abanach-com/OpenBot-Reverse-Engineering-Anything --jq .id`. Record the source and date. Carry that value into the offline review as `EXPECTED_REPO_ID`. GitHub retains the ID across a rename. A later repository using the old name receives a different ID. [GitHub offline identity guidance](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline#confirming-the-repository-in-an-offline-environment).
+3. Stage the ZIP and its matching bundle from that release in the offline directory. Prepare `trusted-root.jsonl` independently using `gh attestation trusted-root` on a trusted connected machine. Use a GitHub CLI that supports the flags below.
+4. Run this command in Bash in a fresh offline review directory. Keep the successful verifier output with the policy.
 
 ```sh
 zip=OpenBot-Reverse-Engineering-Anything.zip
@@ -21,10 +22,29 @@ gh attestation verify "$zip" --bundle "$zip.sigstore.json" \
   --repo "$repo" --signer-workflow "$repo/.github/workflows/validate.yml" \
   --source-ref "refs/tags/${RELEASE_TAG:?set the approved tag}" \
   --source-digest "${RELEASE_COMMIT:?set the approved full commit}" \
-  --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners --custom-trusted-root trusted-root.jsonl --format json
+  --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners --custom-trusted-root trusted-root.jsonl --format json > verified.json
 ```
 
 Sable records the matching subject SHA-256, signer, tag and commit from the verified result. Themis repeats the original check, then changes one input at a time for three controls. Change one byte in a **copy** of the ZIP, supply the preceding release tag with the original ZIP, and supply the preceding commit with the original tag and ZIP. Each control must fail its matching requirement. If the bundle or trusted roots are missing, record **origin unverified**, even if the published checksum matches. [GitHub CLI verification options](https://cli.github.com/manual/gh_attestation_verify).
+
+### Match the signed repository ID
+
+Continue only after the command above exits 0. Compute the local ZIP's SHA-256. In the fresh verifier output, find the result whose `verificationResult.statement.subject` includes that digest. In **that same result**, compare `verificationResult.signature.certificate.sourceRepositoryIdentifier` with the decimal ID from the frozen policy. Record the expected and observed IDs and the field location. The owner ID identifies a different entity. [Fulcio certificate fields](https://github.com/sigstore/fulcio/blob/v1.10.2/docs/oid-info.md).
+
+Sable can automate this comparison using Python 3 and a previously trusted copy of `check_repository_id.py` from Sable's imported workspace. For a first import, use the manual comparison above before executing anything from the candidate ZIP. Set `CHECKER` to the trusted script's path.
+
+```sh
+python3 -IB "${CHECKER:?set the trusted checker path}" "$zip" --expected-id "${EXPECTED_REPO_ID-}" < verified.json
+```
+
+| Offline control on the same verified ZIP | Repository ID verdict |
+| --- | --- |
+| Approved ID equals the certificate value | `match` (exit 0) |
+| Replace only the expected ID in a test copy of the policy with a different positive decimal ID | `mismatch` (exit 1), even though signature verification succeeded |
+| Omit the expected ID or the certificate field | `unverified` (exit 2) |
+| No matching verified statement or multiple matching statements | `unverified` (exit 2). Review the statement selection. |
+
+Themis repeats signature verification from the original inputs and checks the field manually before comparing verdicts. If the ID is required, only a match satisfies that policy row.
 
 ## Prepare the public example
 
