@@ -47,7 +47,7 @@ WORKSPACE_FILES = {
         "notes-scope-baseline.cdx.json", "notes-scope-candidate.cdx.json",
         "notes-hash-baseline.cdx.json", "notes-hash-candidate.cdx.json",
     ),
-    "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md", "notes.html", "check_notes_ui.py"),
+    "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md", "notes.html", "notes-archive.html", "check_notes_ui.py"),
     "rea-qa-verifier": ("VERIFICATION_GATES.md",),
 }
 SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?")

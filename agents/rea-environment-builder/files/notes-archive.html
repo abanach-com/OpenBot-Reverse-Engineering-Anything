@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Original keyboard fixture for https://github.com/nightly-labs/openbot -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Field notes</title>
+</head>
+<body>
+  <main>
+    <h1>Field notes</h1>
+    <ul aria-label="Active notes">
+      <li><button id="archive">Archive Tide pool</button></li>
+      <li><button id="next-note">Open Dune survey</button></li>
+    </ul>
+    <p role="status">Ready</p>
+    <dialog aria-labelledby="archive-title">
+      <h2 id="archive-title">Archive Tide pool?</h2>
+      <button id="cancel" autofocus>Cancel</button>
+      <button id="confirm">Confirm archive</button>
+    </dialog>
+  </main>
+  <script>
+    const archive = document.querySelector("#archive");
+    const nextNote = document.querySelector("#next-note");
+    const dialog = document.querySelector("dialog");
+    const feedback = document.querySelector('[role="status"]');
+
+    archive.addEventListener("click", () => dialog.showModal());
+    document.querySelector("#cancel").addEventListener("click", () => dialog.close());
+    document.querySelector("#confirm").addEventListener("click", () => {
+      archive.closest("li").remove();
+      dialog.close();
+      nextNote.focus();
+      feedback.textContent = "Tide pool archived";
+    });
+    nextNote.addEventListener("click", () => {
+      feedback.textContent = "Dune survey opened";
+    });
+  </script>
+</body>
+</html>

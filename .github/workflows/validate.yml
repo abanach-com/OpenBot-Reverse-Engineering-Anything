@@ -76,6 +76,7 @@ jobs:
         run: |
           fixture_dir="$RUNNER_TEMP/notes-ui"
           unzip -j dist/OpenBot-Reverse-Engineering-Anything.zip \
+            agents/rea-environment-builder/files/notes-archive.html \
             agents/rea-environment-builder/files/notes.html \
             agents/rea-environment-builder/files/check_notes_ui.py -d "$fixture_dir"
           python -B "$fixture_dir/check_notes_ui.py"

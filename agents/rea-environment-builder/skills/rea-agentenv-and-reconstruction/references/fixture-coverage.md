@@ -98,7 +98,7 @@ Expect `coverage.reads.state` to be `1` and both `coverage.writes.served` and `c
 
 ## Check the Notes web interface
 
-The team ZIP installs `notes.html` and `check_notes_ui.py` together in Linden's `imported/` directory. When installing the skill alone, take both files from `agents/rea-environment-builder/files/` at the same team tag. Give Themis their SHA-256 digests and the expected states below before sharing your results.
+The team ZIP installs `notes.html`, `notes-archive.html` and `check_notes_ui.py` together in Linden's `imported/` directory. When installing the skill alone, take all three files from `agents/rea-environment-builder/files/` at the same team tag. Give Themis their SHA-256 digests and the expected states below before sharing your results.
 
 | Action | Visible result | Accessibility check |
 | --- | --- | --- |
@@ -113,13 +113,13 @@ python -m pip install playwright==1.59.0
 python -m playwright install --only-shell chromium
 ```
 
-In the directory containing the two reviewed files, run the bundled check. The test loads the authored HTML in memory in an offline browser context. It requires zero page requests.
+In the directory containing the three reviewed files, run the bundled check. The test loads the authored HTML in memory in an offline browser context. It requires zero page requests.
 
 ```sh
 python -B check_notes_ui.py
 ```
 
-Expect eleven passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the two file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+Expect thirteen passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the three file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
 
 ### Keyboard checks
 
@@ -138,6 +138,17 @@ After recording the keyboard observations in each altered fixture, click Save as
 From a fresh page, press Tab three times to reach Note details, then press Enter. The dialog opens with focus on Close. Press Escape. Confirm that the dialog is hidden, the visible status reads `Details closed`, and Note details has keyboard focus again.
 
 In the control, an in-memory close handler focuses Reset. Both variants close the dialog and show the same status. The focus assertion must fail on the control, and Reset must actually have focus. Report the focused button along with the visible outcome. In this fixture, the original opener remains available throughout. [W3C modal dialog keyboard interaction](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboard-interaction) · [Web Platform Tests for focus after closing a dialog](https://github.com/web-platform-tests/wpt/blob/fd8f390197e119689114a49aa8e29fa2d94bbbcd/html/semantics/interactive-elements/the-dialog-element/focus-after-close.html).
+
+### Keyboard focus after archiving a note
+
+Start each run with a fresh copy of `notes-archive.html`. Tab to Archive Tide pool and press Enter. Cancel has focus. Press Escape and verify that Archive Tide pool regains focus and the status still reads `Ready`. Open the dialog again, Tab to Confirm archive and press Enter. The dialog closes, the Tide pool row disappears and the status reads `Tide pool archived`.
+
+| Fixture | Focus after confirmation | Status after the next Enter |
+| --- | --- | --- |
+| Original | Open Dune survey, the next row's button | Dune survey opened |
+| In-memory control with the next button's programmatic focus disabled | Page body in the tested Chromium shell | Tide pool archived |
+
+Send the final Enter through the page keyboard. Record the focused element and the resulting status separately. The next row is the chosen destination for this two-note workflow. [W3C guidance when the invoking element disappears](https://github.com/w3c/aria-practices/blob/457f47a33e274b84c9965cd79615975d4282438a/content/patterns/dialog-modal/dialog-modal-pattern.html#L96-L103).
 
 ### Accessible description on opening Note details
 

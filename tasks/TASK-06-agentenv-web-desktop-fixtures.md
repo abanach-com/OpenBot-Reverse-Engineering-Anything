@@ -19,7 +19,7 @@ Admit the input aliases, exact SHA-256 values, source, allowed fields, inspectio
 2. Author local web and desktop UI fixtures with original presentation and local synthetic state. Implement the agreed transitions and a deterministic reset. Exercise only the authored UI controls under the fixture's test harness.
 3. For the web variant, export the self-authored fixture's synthetic HAR to a new directory and inspect the generated AgentEnv manifest and task. For the Linux desktop variant, the Environment Builder follows `imported/AGENTENV_CONSTRUCTION_PLAYBOOK.md` in its own workspace to capture the original Notes fixture and export its measured task on a supported build host.
 4. Package the authored assets, state/reset instructions, and tests. Report the format, digest, and observed test result separately for each platform. If a build host is unavailable, name the unverified export and preserve the original fixture for a later run.
-5. For the bundled web sample, Linden runs `python -B check_notes_ui.py` beside `notes.html` in the imported workspace with Playwright and its Chromium shell prepared. Themis verifies both file digests and repeats the check on a fresh context using the agreed expectations. The environment skill's fixture coverage reference includes setup and the state table.
+5. For the bundled web sample, Linden runs `python -B check_notes_ui.py` beside `notes.html` and `notes-archive.html` in the imported workspace with Playwright and its Chromium shell prepared. Themis verifies all three file digests and repeats the check on a fresh context using the agreed expectations. The environment skill's fixture coverage reference includes setup and the state table.
 
 ## Deliverables
 
@@ -37,6 +37,7 @@ The values below are synthetic examples. When adapting this task to an approved 
 - Open Note details from the keyboard. Focus starts on Close. After Escape, verify that the dialog is hidden, the status reads `Details closed`, and focus returns to Note details. Repeat with the control that redirects focus to Reset. Record the actual focused button even when the visible outcomes match.
 - On opening Note details, verify that the visible paragraph and the accessible description both read `Example is the first note in this list.` In a fresh copy, point `aria-describedby` to a missing ID. The paragraph stays visible, the named dialog opens with focus on Close, and its accessible description is empty.
 - With Note details open, click the center of Save outside the dialog. Verify the dialog stays open, the list still contains only `Example`, the count is `1 note`, and the feedback is empty. Press Escape and click the same point to add `Note 2`. In the modeless control, the first click adds `Note 2` and shows `Saved` while the dialog is still open.
+- In Field notes, cancel the archive dialog with Escape and check that focus returns to Archive Tide pool. Reopen it and confirm. The row disappears and the status reads `Tide pool archived`. Verify focus on Open Dune survey and press Enter to open it. In the control the same row disappears, focus falls to the page body and Enter leaves the archive status unchanged.
 - QA can recheck both fixtures using local synthetic state without external services or raw recorded traffic.
 
 ## Upstream references

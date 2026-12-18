@@ -6,12 +6,11 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
-FIXTURE = Path(__file__).with_name("notes.html")
 SAVED_STATUS = "- status: Saved"
 DETAILS_DESCRIPTION = "Example is the first note in this list."
 
 
-class NotesUITest(unittest.TestCase):
+class OfflineFixtureTest(unittest.TestCase):
     def setUp(self):
         playwright = sync_playwright().start()
         self.addCleanup(playwright.stop)
@@ -24,7 +23,15 @@ class NotesUITest(unittest.TestCase):
         self.addCleanup(context.close)
 
         self.page = context.new_page()
-        self.page.set_content(FIXTURE.read_text(encoding="utf-8"))
+        fixture = Path(__file__).with_name(self.fixture_name)
+        self.page.set_content(fixture.read_text(encoding="utf-8"))
+
+
+class NotesUITest(OfflineFixtureTest):
+    fixture_name = "notes.html"
+
+    def setUp(self):
+        super().setUp()
         self.main = self.page.get_by_role("main")
         self.notes = self.main.get_by_role("listitem")
         self.save = self.main.get_by_role("button", name="Save", exact=True)
@@ -189,6 +196,52 @@ class NotesUITest(unittest.TestCase):
         expect(self.reset).to_be_focused()
         with self.assertRaises(AssertionError):
             expect(opener).to_be_focused(timeout=500)
+
+
+class ArchiveKeyboardTest(OfflineFixtureTest):
+    fixture_name = "notes-archive.html"
+
+    def archive_with_keyboard(self):
+        opener = self.page.get_by_role("button", name="Archive Tide pool", exact=True)
+        dialog = self.page.get_by_role("dialog", name="Archive Tide pool?", exact=True)
+        cancel = dialog.get_by_role("button", name="Cancel", exact=True)
+        status = self.page.get_by_role("status")
+        key = self.page.keyboard.press
+
+        key("Tab")
+        expect(opener).to_be_focused()
+        key("Enter")
+        expect(cancel).to_be_focused()
+        key("Escape")
+        expect(dialog).to_be_hidden()
+        expect(opener).to_be_focused()
+        expect(status).to_have_text("Ready")
+
+        key("Enter")
+        expect(cancel).to_be_focused()
+        key("Tab")
+        expect(dialog.get_by_role("button", name="Confirm archive")).to_be_focused()
+        key("Enter")
+        expect(dialog).to_be_hidden()
+        expect(self.page.locator("#archive")).to_have_count(0)
+        expect(self.page.get_by_role("listitem")).to_have_text(["Open Dune survey"])
+        expect(status).to_have_text("Tide pool archived")
+
+    def test_enter_opens_the_next_note_after_archive(self):
+        self.archive_with_keyboard()
+        expect(self.page.get_by_role("button", name="Open Dune survey")).to_be_focused()
+        self.page.keyboard.press("Enter")
+        expect(self.page.get_by_role("status")).to_have_text("Dune survey opened")
+
+    def test_missing_focus_transfer_leaves_enter_without_a_target(self):
+        next_note = self.page.get_by_role("button", name="Open Dune survey")
+        # Disable just the programmatic focus transfer on this copy of the fixture.
+        next_note.evaluate("button => { button.focus = () => {}; }")
+        self.archive_with_keyboard()
+        expect(next_note).not_to_be_focused()
+        expect(self.page.locator("body")).to_be_focused()
+        self.page.keyboard.press("Enter")
+        expect(self.page.get_by_role("status")).to_have_text("Tide pool archived")
 
 
 if __name__ == "__main__":

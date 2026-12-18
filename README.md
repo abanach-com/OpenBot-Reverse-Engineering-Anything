@@ -66,6 +66,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.24.0.** Update Linden's `notes.html` and `check_notes_ui.py`, merge the Linden and Themis skills, and update Orion's TASK-06 template. The [dialog description exercise](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#accessible-description-on-opening-note-details) checks that the visible explanation is also available as the dialog's accessible description.
 
+**Updating from v1.29.0.** Add `notes-archive.html` beside Linden's `notes.html`, update `check_notes_ui.py`, merge the Linden and Themis skills and update Orion's TASK-06 template. The [archive exercise](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#keyboard-focus-after-archiving-a-note) checks whether keyboard users can open the next note immediately after archiving its neighbor.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.
