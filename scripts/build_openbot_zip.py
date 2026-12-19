@@ -30,7 +30,7 @@ WORKSPACE_FILES = {
         "notes-abi/versioned.c", "notes-abi/version-client.c", "notes-abi/notes.map",
     ),
     "rea-static-artifacts": ("ARTIFACT_ROUTING_GUIDE.md", "catalog_npm_release.py", "inspect_wheel.py"),
-    "rea-web-electron": ("ELECTRON_WEB_CHECKLIST.md",),
+    "rea-web-electron": ("ELECTRON_WEB_CHECKLIST.md", "inspect_asar.py"),
     "rea-dynamic-runtime": ("RUNTIME_SAFETY_RUNBOOK.md",),
     "rea-network-protocol": (
         "CAPTURE_FORENSICS_GUIDE.md", "notes-baseline.openapi.json",

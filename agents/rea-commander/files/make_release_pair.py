@@ -5,6 +5,7 @@ import base64
 import json
 import os
 import shutil
+import struct
 import subprocess
 from hashlib import sha256
 from pathlib import Path
@@ -151,6 +152,61 @@ def write_wheel_api_examples(stage: Path) -> None:
         write_package(stage / f"notes_api-{version}-py3-none-any.whl", members)
 
 
+ASAR_BLOCK_SIZE = 4 * 1024 * 1024
+
+
+def build_asar(
+    files: list[tuple[str, bytes]],
+    *,
+    omit_integrity_for: set[str] | None = None,
+    payload_override: bytes | None = None,
+    trailing_bytes: bytes = b"",
+) -> bytes:
+    omit_integrity_for = omit_integrity_for or set()
+    root_files: dict[str, dict] = {}
+    payload_parts: list[bytes] = []
+    offset = 0
+    for name, data in files:
+        entry: dict = {"size": len(data), "offset": str(offset)}
+        if name not in omit_integrity_for:
+            digest = sha256(data).hexdigest()
+            blocks = [
+                sha256(data[i:i + ASAR_BLOCK_SIZE]).hexdigest()
+                for i in range(0, len(data), ASAR_BLOCK_SIZE)
+            ] or [digest]
+            entry["integrity"] = {
+                "algorithm": "SHA256",
+                "hash": digest,
+                "blockSize": ASAR_BLOCK_SIZE,
+                "blocks": blocks,
+            }
+        root_files[name] = entry
+        payload_parts.append(data)
+        offset += len(data)
+
+    header_json = json.dumps({"files": root_files}, separators=(",", ":")).encode("utf-8")
+    padded_len = len(header_json) + ((4 - (len(header_json) % 4)) % 4)
+    header_pickle = (
+        struct.pack("<II", 4 + padded_len, len(header_json))
+        + header_json
+        + b"\x00" * (padded_len - len(header_json))
+    )
+    size_pickle = struct.pack("<II", 4, len(header_pickle))
+    payload = payload_override if payload_override is not None else b"".join(payload_parts)
+    return size_pickle + header_pickle + payload + trailing_bytes
+
+
+def write_asar_examples(stage: Path) -> None:
+    main_js = b"export const route = '/notes';\n"
+    notes_html = b"<!doctype html><title>Notes</title><h1>Notes</h1>\n"
+    pkg = b'{"name":"notes-desktop","version":"1.0.0","main":"main.js"}\n'
+    files = [("main.js", main_js), ("notes.html", notes_html), ("package.json", pkg)]
+    (stage / "baseline.asar").write_bytes(build_asar(files))
+    drifted_payload = main_js[:-2] + notes_html + pkg + b"\x00\x00"
+    (stage / "drifted.asar").write_bytes(build_asar(files, payload_override=drifted_payload))
+    (stage / "missing-integrity.asar").write_bytes(build_asar(files, omit_integrity_for={"main.js"}))
+    (stage / "trailing.asar").write_bytes(build_asar(files, trailing_bytes=b"TRAILING_BYTES!\n"))
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="a new directory for the generated fixtures")
@@ -159,6 +215,7 @@ def main() -> None:
     mode.add_argument("--tar-order", action="store_true", help="generate the GNU tar file-list examples")
     mode.add_argument("--npm-exports", action="store_true", help="generate the npm declaration examples")
     mode.add_argument("--wheel-api", action="store_true", help="generate the Python argument order examples")
+    mode.add_argument("--asar", action="store_true", help="generate the Electron ASAR integrity examples")
     args = parser.parse_args()
     destination = args.directory
     if destination.exists() or destination.is_symlink():
@@ -178,6 +235,8 @@ def main() -> None:
                 parser.exit(2, f"Could not generate TAR fixtures: {error}\n")
         elif args.wheel_api:
             write_wheel_api_examples(stage)
+        elif args.asar:
+            write_asar_examples(stage)
         elif args.rebuilds:
             write_rebuild_examples(stage)
         else:

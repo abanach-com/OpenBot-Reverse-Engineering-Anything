@@ -17,7 +17,7 @@ Keep analysis offline. Limit firmware, runtime, and protocol work to bounded inv
 ## Procedure
 
 1. Select the local bundle directory or ASAR. Use `analyze_javascript_application` with `detail: "summary"`. Read a bounded `inspect_analysis_view` from the returned parent evidence when a relevant view is available.
-2. Record the authored fixture route, module, or named export and a source locator. Compare retained export shapes when the selected results support `compare_javascript_export_shapes`. Use `inspect_electron_fuses` only for requested readable metadata from a supplied local executable.
+2. Record the authored fixture route, module, or named export and a source locator. Compare retained export shapes when the selected results support `compare_javascript_export_shapes`. When an ASAR archive is in scope, run `inspect_asar.py` from `imported/` against its frozen SHA-256 to verify packed entry bounds, byte accounting, and per-entry SHA-256 `integrity.hash` and `blocks`. Use `inspect_electron_fuses` only for requested readable metadata from a supplied local executable.
 3. Tie any visible behavior to sanitized prerecorded evidence from the same fixture version. Label generated-file-only analysis and incomplete coverage.
 
 ## Handoff and acceptance

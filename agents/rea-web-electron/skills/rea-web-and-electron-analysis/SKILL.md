@@ -17,4 +17,4 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 3. Inspect packaged Electron fuse declarations with `inspect_electron_fuses` when needed. Use sanitized prerecorded UI evidence to check a visible outcome. Match versions, viewport, fixture state and scenario step IDs.
 4. Report static and observed results with separate anchors. Keep coverage gaps open when a recording omits a step or a capture has mismatched settings.
 
-See [Packaged web and Electron reference](references/web-electron.md).
+For a supplied `.asar` archive whose entry integrity is in scope, run `inspect_asar.py` offline against the frozen archive SHA-256 and verify packed bounds, byte accounting, and per-entry `integrity.hash` and `blocks`. Do not treat passing bounds or archive length checks as entry integrity. See [Check ASAR entry extent and block integrity](references/web-electron.md#check-asar-entry-extent-and-block-integrity) and [Packaged web and Electron reference](references/web-electron.md).

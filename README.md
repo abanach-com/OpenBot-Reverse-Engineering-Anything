@@ -68,6 +68,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.29.0.** Add `notes-archive.html` beside Linden's `notes.html`, update `check_notes_ui.py`, merge the Linden and Themis skills and update Orion's TASK-06 template. The [archive exercise](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#keyboard-focus-after-archiving-a-note) checks whether keyboard users can open the next note immediately after archiving its neighbor.
 
+**Updating from v1.30.0.** Add `inspect_asar.py` to Vega's `imported/` directory, update Orion's `make_release_pair.py` and `TASK-02` template, and merge Vega's checklist, charter, and skill files along with Themis's skill updates. The [ASAR integrity exercise](agents/rea-web-electron/skills/rea-web-and-electron-analysis/references/web-electron.md#check-asar-entry-extent-and-block-integrity) checks packed entry bounds, byte accounting, and per-entry SHA-256 `integrity.hash` and `blocks` offline.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

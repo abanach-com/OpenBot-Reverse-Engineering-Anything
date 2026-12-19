@@ -18,10 +18,11 @@ Admit the input aliases, exact SHA-256 values, source, allowed fields, inspectio
 1. Run `analyze_javascript_application` in summary detail on the approved local fixture. Select only relevant retained pages with `inspect_analysis_view` and capture the module or member locator.
 2. Inventory the selected route declaration and exported symbol. Where supported, compare the selected module and export with `compare_javascript_export_shapes`.
 3. If a visible check was requested, cite the matching prerecorded build and identify the visible outcome separately. Treat missing maps, ambiguous matches, and different build IDs as coverage gaps.
+4. When ASAR archive integrity is in scope, have `rea-web-electron` run `inspect_asar.py` offline against each frozen SHA-256 and report packed bounds, `unaccounted_bytes`, `interior_gap_bytes`, and per-entry SHA-256 `integrity.hash` and `blocks` status separately. Orion can generate the synthetic Notes ASAR controls with `python -IB imported/make_release_pair.py --asar notes-asar`.
 
 ## Deliverables
 
-Return a versioned declaration table and a separate visible outcome record for each required observation. List compatibility deltas and unverified cases.
+Return a versioned declaration table, a separate visible outcome record for each required observation, and any requested ASAR archive integrity report. List compatibility deltas and unverified cases.
 
 ## Acceptance cases
 
@@ -30,6 +31,7 @@ The values below are synthetic examples. When adapting this task to an approved 
 - Both fixture versions declare the `/notes` screen and export `renderNotes`. Each declaration has a module locator for its version.
 - A candidate screenshot with the exact fixture build shows `Notes`. If only a baseline screenshot is supplied, the candidate visual check stays unverified.
 - An incomplete retained page leaves affected declarations unverified.
+- In the Notes ASAR controls (`make_release_pair.py --asar`), `baseline.asar` returns `match`, `drifted.asar` returns `integrity-mismatch` with `extent_and_size_check_ok=true` and `unaccounted_bytes=0`, `missing-integrity.asar` returns `unverified`, and `trailing.asar` returns `size-accounting-mismatch` with `unaccounted_bytes=16`.
 
 ## Upstream references
 
