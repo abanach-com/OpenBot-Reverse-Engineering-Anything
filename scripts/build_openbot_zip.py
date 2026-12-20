@@ -43,7 +43,7 @@ WORKSPACE_FILES = {
     "rea-security-exposure": ("EXPOSURE_AND_CLEANROOM_GATES.md", "compare_zip_member.py", "check_repository_id.py"),
     "rea-component-inventory": (
         "compare_components.py", "baseline.cdx.json", "candidate.cdx.json",
-        "notes-graph-baseline.cdx.json", "notes-graph-candidate.cdx.json",
+        "notes-graph-baseline.cdx.json", "notes-graph-candidate.cdx.json", "notes-local-edge.cdx.json",
         "notes-scope-baseline.cdx.json", "notes-scope-candidate.cdx.json",
         "notes-hash-baseline.cdx.json", "notes-hash-candidate.cdx.json",
     ),

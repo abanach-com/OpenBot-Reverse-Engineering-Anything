@@ -70,6 +70,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.30.0.** Add `inspect_asar.py` to Vega's `imported/` directory, update Orion's `make_release_pair.py` and `TASK-02` template, and merge Vega's checklist, charter, and skill files along with Themis's skill updates. The [ASAR integrity exercise](agents/rea-web-electron/skills/rea-web-and-electron-analysis/references/web-electron.md#check-asar-entry-extent-and-block-integrity) checks packed entry bounds, byte accounting, and per-entry SHA-256 `integrity.hash` and `blocks` offline.
 
+**Updating from v1.31.0.** Update Mira's `compare_components.py`, add `notes-local-edge.cdx.json` to her imported workspace, and merge Mira's charter and skill, Themis's skill and Orion's TASK-05 template. The [local reference exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/component-diff.md#verify-a-dependency-by-local-reference) identifies the license on the specific dependency instance when package URLs repeat.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

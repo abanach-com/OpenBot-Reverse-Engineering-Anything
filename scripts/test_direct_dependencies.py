@@ -33,6 +33,81 @@ class SelectedComponentTests(unittest.TestCase):
                 json.loads(bundle.read(f"{workspace}/notes-graph-{side}.cdx.json"))
                 for side in ("baseline", "candidate")
             )
+            self.edge_fixture = json.loads(bundle.read(f"{workspace}/notes-local-edge.cdx.json"))
+
+    def local_edge(self, source="renderer:main", target="renderer:copy", *, digest=SUBJECT):
+        path = self.root / "local-edge.json"
+        path.write_text(json.dumps(self.edge_fixture), encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, "-IBS", self.helper, "--local-edge", path, source, target,
+             "--release-sha256", digest], capture_output=True, text=True, timeout=10,
+        )
+
+    def edge_report(self, *args):
+        result = self.local_edge(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["release_sha256"], SUBJECT)
+        self.assertEqual(report["document_sha256"], hashlib.sha256((self.root / "local-edge.json").read_bytes()).hexdigest())
+        return report["local_edge"]
+
+    def test_exact_instance_with_shared_purl(self):
+        edge = self.edge_report()
+        self.assertEqual(edge["status"], "present")
+        self.assertEqual(edge["source_pointer"], "/components/0")
+        self.assertEqual(edge["target_pointer"], "/components/1")
+        self.assertEqual(edge["targets"], [{
+            "bom_ref": "renderer:copy", "component_pointer": "/components/1",
+            "edge_pointer": "/dependencies/1/dependsOn/0",
+            "licenses": [{"id": "Apache-2.0", "acknowledgement": None}],
+        }])
+        self.assertEqual(self.edge_report("old-notes", "renderer:main")["source_pointer"], "/metadata/component")
+        del self.edge_fixture["components"][1]["licenses"]
+        result = self.edge_report()
+        self.assertEqual(result["status"], "present")
+        self.assertIsNone(result["targets"][0]["licenses"])
+
+    def test_local_edge_tracks_renamed_and_reordered_instances(self):
+        self.edge_fixture = json.loads(json.dumps(self.edge_fixture).replace("renderer:main", "new-source")
+                                                                   .replace("renderer:copy", "new-target"))
+        self.edge_fixture["components"].reverse()
+        self.edge_fixture["dependencies"].reverse()
+        edge = self.edge_report("new-source", "new-target")
+        self.assertEqual(edge["status"], "present")
+        self.assertEqual(edge["targets"][0]["component_pointer"], "/components/0")
+        self.assertEqual(edge["targets"][0]["licenses"][0]["id"], "Apache-2.0")
+        self.assertEqual(self.edge_report()["status"], "unknown")
+
+    def test_absence_uses_the_actual_target_license(self):
+        row = self.edge_fixture["dependencies"][1]
+        row["dependsOn"] = ["renderer:main"]
+        edge = self.edge_report()
+        self.assertEqual(edge["status"], "absent")
+        self.assertEqual(edge["targets"][0]["licenses"][0]["id"], "MIT")
+        for empty in ({"ref": "renderer:main"}, {"ref": "renderer:main", "dependsOn": []}):
+            self.edge_fixture["dependencies"][1] = empty
+            self.assertEqual(self.edge_report()["status"], "absent")
+
+    def test_incomplete_or_ambiguous_local_evidence(self):
+        original = deepcopy(self.edge_fixture)
+        rows = original["dependencies"]
+        changes = [
+            {"dependencies": rows + [rows[1]]}, {"dependencies": []},
+            {"dependencies": [{"ref": "renderer:main", "dependsOn": ["renderer:copy", "missing"]}]},
+            {"dependencies": [{"ref": "renderer:main", "dependsOn": ["renderer:copy"] * 2}]},
+            {"dependencies": [{"ref": "renderer:main", "provides": ["renderer:copy"]}]},
+            {"services": [{"name": "other", "bom-ref": "renderer:copy"}]},
+            {"components": [*original["components"], original["components"][0]]},
+        ]
+        for change in changes:
+            with self.subTest(change=change):
+                self.edge_fixture = {**original, **change}
+                self.assertEqual(self.edge_report()["status"], "unknown")
+
+    def test_wrong_local_edge_release_binding(self):
+        result = self.local_edge(digest="0" * 64)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
 
     def call(self, *, source=NOTES, digest=SUBJECT, baseline_digest=SUBJECT, license_source=None, hash_source=None):
         args = [sys.executable, "-B", "-I", "-S", str(self.helper)]

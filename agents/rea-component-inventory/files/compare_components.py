@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from collections import Counter
 from itertools import product
 from pathlib import Path
@@ -133,6 +134,23 @@ def select_component(components, purls, source_purl):
     return None, None
 
 
+def dependency_row(doc, source_ref):
+    rows = doc.get("dependencies")
+    if not isinstance(rows, list):
+        return {"unknown": "missing or invalid dependencies array"}, None
+    matches = [(i, row) for i, row in enumerate(rows) if isinstance(row, dict) and row.get("ref") == source_ref]
+    if len(matches) != 1:
+        return {"unknown": "missing or ambiguous dependency row"}, None
+    index, row = matches[0]
+    evidence = {"dependency_pointer": f"/dependencies/{index}"}
+    targets = row.get("dependsOn", [] if row.keys() == {"ref"} else None)
+    if (not isinstance(targets, list) or not all(isinstance(t, str) and t for t in targets)
+            or len(targets) != len(set(targets))):
+        return {**evidence, "unknown": "missing or invalid dependsOn list"}, None
+
+    return evidence, targets
+
+
 def dependency_evidence(doc, source_purl, components, refs, purls):
     """Resolve the selected source's outgoing row inside this one document."""
     pointer, source = select_component(components, purls, source_purl)
@@ -144,18 +162,10 @@ def dependency_evidence(doc, source_purl, components, refs, purls):
         return {**evidence, "unknown": "missing or ambiguous source bom-ref"}
     evidence["bom_ref"] = source_ref
 
-    rows = doc.get("dependencies")
-    if not isinstance(rows, list):
-        return {**evidence, "unknown": "missing or invalid dependencies array"}
-    matches = [(i, row) for i, row in enumerate(rows) if isinstance(row, dict) and row.get("ref") == source_ref]
-    if len(matches) != 1:
-        return {**evidence, "unknown": "missing or ambiguous dependency row"}
-    index, row = matches[0]
-    evidence["dependency_pointer"] = f"/dependencies/{index}"
-    targets = row.get("dependsOn", [] if row.keys() == {"ref"} else None)
-    if (not isinstance(targets, list) or not all(isinstance(t, str) and t for t in targets)
-            or len(targets) != len(set(targets))):
-        return {**evidence, "unknown": "missing or invalid dependsOn list"}
+    row, targets = dependency_row(doc, source_ref)
+    evidence.update(row)
+    if targets is None:
+        return evidence
 
     by_ref = {}
     for location, component in components:
@@ -233,7 +243,7 @@ def compare_license_evidence(source_purl, before, after):
     return compare_sets(source_purl, before["observed_ids"].keys(), after["observed_ids"].keys())
 
 
-def inventory(path, release_hash, receipt=None, *, dependency_source=None, license_source=None, hash_source=None):
+def bound_document(path, release_hash, receipt=None):
     if not re.fullmatch(r"[a-fA-F0-9]{64}", release_hash):
         raise ValueError("expected a SHA-256 release digest")
     with path.open("rb") as stream:
@@ -253,6 +263,11 @@ def inventory(path, release_hash, receipt=None, *, dependency_source=None, licen
         identity["binding"] = "subject hash and catalog receipt" if declared else "catalog receipt"
     if not isinstance(doc.get("components"), list):
         raise ValueError("top-level component list is missing or invalid")
+    return doc, identity
+
+
+def inventory(path, release_hash, receipt=None, *, dependency_source=None, license_source=None, hash_source=None):
+    doc, identity = bound_document(path, release_hash, receipt)
     rows = {}
     for index, item in enumerate(doc["components"]):
         key = (item.get("type"), item.get("group", ""), item.get("name"))
@@ -337,8 +352,60 @@ def compare(left, right, *, check_spdx=False):
     return result
 
 
+def inspect_local_edge(doc, source_ref, target_ref):
+    """Report one declared edge between local component instances in this document."""
+    refs, _ = document_id_counts(doc)
+    components = {}
+    for pointer, component in component_locations(doc):
+        ref = component.get("bom-ref")
+        if isinstance(ref, str) and ref and not ref.startswith("urn:cdx:") and refs[ref] == 1:
+            components[ref] = (pointer, component)
+
+    evidence = {"source_ref": source_ref, "target_ref": target_ref, "status": "unknown"}
+    for role, ref in (("source", source_ref), ("target", target_ref)):
+        if ref not in components:
+            return {**evidence, "reason": f"missing, ambiguous or out-of-scope {role} reference"}
+        evidence[f"{role}_pointer"] = components[ref][0]
+
+    row, targets = dependency_row(doc, source_ref)
+    if "unknown" in row:
+        reason = row.pop("unknown")
+        return {**evidence, **row, "reason": reason}
+    evidence.update(row)
+    resolved = []
+    for index, ref in enumerate(targets):
+        edge_pointer = f"{row['dependency_pointer']}/dependsOn/{index}"
+        if ref not in components:
+            return {**evidence, "reason": "unresolved dependency target", "edge_pointer": edge_pointer}
+        pointer, component = components[ref]
+        resolved.append({"bom_ref": ref, "edge_pointer": edge_pointer, "component_pointer": pointer,
+                         "licenses": licenses(component)})
+    return {**evidence, "status": "present" if target_ref in targets else "absent", "targets": resolved}
+
+
+def local_edge_command(argv):
+    parser = argparse.ArgumentParser(prog=f"{Path(__file__).name} --local-edge",
+                                     description="Check one declared dependency by document-local bom-ref.")
+    parser.add_argument("document", type=Path)
+    parser.add_argument("source_ref")
+    parser.add_argument("target_ref")
+    parser.add_argument("--release-sha256", required=True)
+    parser.add_argument("--receipt", type=Path, help="trusted receipt from Aster's local catalog run")
+    args = parser.parse_args(argv)
+    try:
+        doc, identity = bound_document(args.document, args.release_sha256, args.receipt)
+        evidence = inspect_local_edge(doc, args.source_ref, args.target_ref)
+    except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
+        parser.exit(2, (str(error) if type(error) is ValueError else "unreadable or invalid SBOM") + "\n")
+    print(json.dumps({**identity, "local_edge": evidence}, indent=2))
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    if sys.argv[1:2] == ["--local-edge"]:
+        return local_edge_command(sys.argv[2:])
+    parser = argparse.ArgumentParser(description=__doc__, epilog=(
+        "For a single document use: --local-edge DOCUMENT SOURCE_REF TARGET_REF --release-sha256 DIGEST"
+    ))
     for side in ("baseline", "candidate"):
         parser.add_argument(side, type=Path)
         parser.add_argument(f"--{side}-sha256", required=True)

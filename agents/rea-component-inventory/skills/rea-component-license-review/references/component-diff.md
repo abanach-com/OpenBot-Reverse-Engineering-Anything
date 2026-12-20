@@ -63,6 +63,20 @@ A row containing just `ref` declares a leaf. The helper also accepts an explicit
 
 The helper compares literal, unqualified package URLs with a type, name and version (up to 1,024 ASCII characters). It preserves case and percent escapes, so use the same spelling convention in both inventories. It reports direct declarations only. Transitive reachability, completeness of the producer's graph and installed package contents require independent evidence.
 
+## Verify a dependency by local reference
+
+Two component instances can share a package URL (PURL) and declare different licenses. Ask the operator for the exact source and target `bom-ref` in the approved document. For a second release, select its pair independently. Record the release and document hashes with each finding. [CycloneDX 1.6.2 dependency definition](https://github.com/CycloneDX/specification/blob/1.6.2/schema/bom-1.6.schema.json#L1834-L1855).
+
+In Mira's synthetic Notes inventory both renderers have PURL `pkg:generic/renderer@1.0.0`. Verify the SHA-256 of the fixture subject, the UTF-8 bytes of `Original synthetic Notes release` followed by a single LF, then run:
+
+```sh
+python -IB imported/compare_components.py --local-edge imported/notes-local-edge.cdx.json renderer:main renderer:copy --release-sha256 e57bb3d508feb460cec5f21d3688fa53051d7537736ed1f5b1f0de42a41262a7
+```
+
+Expect `present`. Themis follows `/dependencies/1/dependsOn/0` to `renderer:copy` at `/components/1` and reads Apache-2.0 under its `licenses`. In a working copy change just that edge to `renderer:main`. Repeat the original query. Expect `absent` and a witness for the actual target at `/components/0`, which declares MIT. Removing the target's license leaves a resolved edge with `licenses: null`.
+
+The helper reads top-level components and the metadata component. It checks reference uniqueness throughout the document. An unknown endpoint, an ambiguous or missing source row, a malformed target list or an unresolved outgoing target yields `unknown`. A row containing only the source ref or an explicit empty `dependsOn` lists no direct dependencies. Keep a separate finding for any package inclusion or licensing policy decision.
+
 ## Compare observed license IDs
 
 Select a component by its exact versioned package URL when reviewing the license evidence recorded by two CycloneDX producers or two runs of a cataloger. The synthetic Notes inventories describe the same release bytes. Both list MIT in the renderer's component-level `licenses` field. The candidate also records Apache-2.0 under `evidence.licenses`. The two fields answer different questions. [CycloneDX 1.6 license evidence](https://github.com/CycloneDX/specification/blob/1.6.2/schema/bom-1.6.schema.json#L2212-L2215).

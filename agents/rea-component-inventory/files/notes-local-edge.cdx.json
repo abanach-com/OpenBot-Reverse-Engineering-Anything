@@ -1,0 +1,75 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "old-notes",
+      "name": "notes",
+      "version": "1.0.0",
+      "purl": "pkg:generic/notes@1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e57bb3d508feb460cec5f21d3688fa53051d7537736ed1f5b1f0de42a41262a7"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "renderer:main",
+      "name": "renderer",
+      "version": "1.0.0",
+      "purl": "pkg:generic/renderer@1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "renderer:copy",
+      "name": "renderer",
+      "version": "1.0.0",
+      "purl": "pkg:generic/renderer@1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "old-notes",
+      "dependsOn": [
+        "renderer:main"
+      ]
+    },
+    {
+      "ref": "renderer:main",
+      "dependsOn": [
+        "renderer:copy"
+      ]
+    },
+    {
+      "ref": "renderer:copy",
+      "dependsOn": []
+    }
+  ]
+}
