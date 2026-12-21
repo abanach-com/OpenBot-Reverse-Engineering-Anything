@@ -1,0 +1,6 @@
+query ListArchivedNotes {
+  notes(status: ARCHIVED) {
+    id
+    title
+  }
+}

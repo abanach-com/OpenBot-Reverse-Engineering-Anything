@@ -35,6 +35,10 @@ For a schema-only review, supply two approved local schema trees and their SHA-2
 
 Use Delta's `baseline` and `json-name` Notes fixtures to review a title emitted as `caption`. Record the results for WIRE, WIRE_JSON and FILE, then write one note with each schema. Themis repeats the baseline control and reads both versions' binary and JSON messages with both schemas. For each direction report the reader version and the surviving fields. Both binary reads should retain the ID and title. With Buf v1.76.0, the baseline reader retains only the ID from the candidate JSON, even though conversion succeeds. [ProtoJSON field names](https://protobuf.dev/programming-guides/json/#field-names-as-json-keys).
 
+## Optional GraphQL SDL compatibility check
+
+For two local GraphQL SDL releases and an optional saved client operation, Delta can run `compare_graphql.py` against the six files under `notes-graphql/` in Delta's imported workspace using pinned `@graphql-inspector/core@9.1.0` and `graphql@17.1.0` packages offline. Compare `baseline.graphql` against itself (`compatible`), `added.graphql` (`non-breaking`), `breaking.graphql` (`breaking`, 2 operation errors), `dangerous.graphql` (`dangerous`, 1 `ENUM_VALUE_ADDED` with 0 operation errors), and `root-changed.graphql` (`breaking`, `SCHEMA_QUERY_TYPE_CHANGED` caught even when `graphql-js` returns an empty breaking list). Record the tool versions, input order, SHA-256 digests, and change lists. Themis independently hashes all inputs, repeats the baseline control, inspects the changed SDL declarations directly, and treats syntax errors as unverified. [REA GraphQL limits](https://github.com/morluto/rea/blob/8d5f5d2300107dc734a1444529598befb9f52bad/docs/api-contracts.md#graphql-coverage-and-limits).
+
 ## Acceptance cases
 
 The values below are synthetic examples. When adapting this task to an approved release, substitute the agreed expected values before inspection.

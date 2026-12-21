@@ -33,8 +33,11 @@ WORKSPACE_FILES = {
     "rea-web-electron": ("ELECTRON_WEB_CHECKLIST.md", "inspect_asar.py"),
     "rea-dynamic-runtime": ("RUNTIME_SAFETY_RUNBOOK.md",),
     "rea-network-protocol": (
-        "CAPTURE_FORENSICS_GUIDE.md", "notes-baseline.openapi.json",
+        "CAPTURE_FORENSICS_GUIDE.md", "compare_graphql.py", "notes-baseline.openapi.json",
         "notes-removed.openapi.json", "notes-added.openapi.json",
+        "notes-graphql/baseline.graphql", "notes-graphql/added.graphql",
+        "notes-graphql/breaking.graphql", "notes-graphql/dangerous.graphql",
+        "notes-graphql/root-changed.graphql", "notes-graphql/list-archived-notes.graphql",
         "notes-proto/baseline/buf.yaml", "notes-proto/baseline/notes.proto",
         "notes-proto/added/buf.yaml", "notes-proto/added/notes.proto",
         "notes-proto/json-name/buf.yaml", "notes-proto/json-name/notes.proto",

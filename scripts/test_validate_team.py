@@ -184,6 +184,36 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(paths["added"]["/notes"], paths["baseline"]["/notes"])
         self.assertEqual(set(paths["added"]["/labels"]), {"get"})
 
+    def test_import_contains_task04_graphql_fixtures_and_helper(self):
+        entries = collect_entries(ROOT)
+        manifest = json.loads(entries[MANIFEST_PATH])
+        delta = next(agent for agent in manifest["agents"] if agent["key"] == "rea-network-protocol")
+        expected = {
+            "compare_graphql.py",
+            "notes-graphql/baseline.graphql",
+            "notes-graphql/added.graphql",
+            "notes-graphql/breaking.graphql",
+            "notes-graphql/dangerous.graphql",
+            "notes-graphql/root-changed.graphql",
+            "notes-graphql/list-archived-notes.graphql",
+        }
+        for name in expected:
+            self.assertIn(f"{delta['files']}/{name}", entries)
+
+        helper = ROOT / delta["files"] / "compare_graphql.py"
+        baseline = ROOT / delta["files"] / "notes-graphql/baseline.graphql"
+        with TemporaryDirectory() as directory:
+            empty_tools = Path(directory)
+            for args in (
+                ["--tools-dir", str(empty_tools), str(baseline), str(baseline)],
+                ["--tools-dir", str(empty_tools), "--baseline-sha256", "0" * 64, str(baseline), str(baseline)],
+                ["--tools-dir", str(empty_tools), "--operations-sha256", "a" * 64, str(baseline), str(baseline)],
+            ):
+                res = subprocess.run([sys.executable, "-IB", str(helper), *args], capture_output=True, text=True)
+                self.assertEqual(res.returncode, 2)
+                self.assertEqual(res.stdout, "")
+                self.assertIn("Unverified:", res.stderr)
+
     def test_imported_task05_generator_produces_the_documented_pair(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

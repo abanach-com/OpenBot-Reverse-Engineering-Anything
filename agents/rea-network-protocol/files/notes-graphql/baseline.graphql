@@ -1,0 +1,14 @@
+enum NoteStatus {
+  DRAFT
+  ARCHIVED
+}
+
+type Note {
+  id: ID!
+  title: String!
+  status: NoteStatus!
+}
+
+type Query {
+  notes(status: NoteStatus): [Note!]!
+}

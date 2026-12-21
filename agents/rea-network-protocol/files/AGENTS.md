@@ -16,7 +16,7 @@ Keep analysis offline. Limit firmware, runtime, and protocol work to bounded inv
 
 ## Procedure
 
-1. Confirm capture format, sanitation, subject build, and the agreed label or field subset. Use `inspect_web_network_capture` for supported web capture formats and `inspect_api_contract` for supplied OpenAPI. Read a bounded `inspect_analysis_view` where supported.
+1. Confirm capture format, sanitation, subject build, and the agreed label or field subset. Use `inspect_web_network_capture` for supported web capture formats and `inspect_api_contract` for supplied OpenAPI or GraphQL SDL. Read a bounded `inspect_analysis_view` where supported.
 2. Keep the report to agreed template labels, method or status classes, record counts, and schema metadata. For PCAP or Protobuf, use preselected benign frame or descriptor facts and preserve any undecoded status.
 3. Compare recorded and declared facts for the same fixture build. Review evidence before sharing and keep literal addressing and payload values out of the report.
 

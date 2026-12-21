@@ -72,6 +72,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.31.0.** Update Mira's `compare_components.py`, add `notes-local-edge.cdx.json` to her imported workspace, and merge Mira's charter and skill, Themis's skill and Orion's TASK-05 template. The [local reference exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/component-diff.md#verify-a-dependency-by-local-reference) identifies the license on the specific dependency instance when package URLs repeat.
 
+**Updating from v1.32.0.** Add `compare_graphql.py` and the `notes-graphql/` directory to Delta's imported workspace, and merge the Delta and Themis skill updates along with Orion's TASK-04 template. The [GraphQL SDL compatibility exercise](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/references/graphql-diff.md) checks backward-breaking schema diffs, dangerous enum additions, root query switches, and saved client operations offline.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

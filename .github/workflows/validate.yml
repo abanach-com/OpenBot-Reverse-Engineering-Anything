@@ -52,6 +52,14 @@ jobs:
           (cd "$buf_dir" && echo 'a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8  buf' | sha256sum --check)
           chmod +x "$buf_dir/buf"
           PATH="$buf_dir:$PATH" python -B scripts/test_protobuf_compatibility.py
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Test the packaged GraphQL SDL compatibility checks
+        run: |
+          npm install --prefix "$RUNNER_TEMP/notes-graphql-tools" --ignore-scripts --no-audit --no-fund @graphql-inspector/core@9.1.0 graphql@17.1.0
+          GRAPHQL_TOOLS_DIR="$RUNNER_TEMP/notes-graphql-tools" python -B scripts/test_graphql_compatibility.py
       - name: Test npm declaration exports in the packaged Notes fixtures
         run: |
           npm install --prefix "$RUNNER_TEMP/notes-tools" --ignore-scripts --no-audit --no-fund publint@0.3.25 typescript@5.9.3

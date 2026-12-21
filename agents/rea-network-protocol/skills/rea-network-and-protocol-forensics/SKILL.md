@@ -21,4 +21,6 @@ For a release with two supplied OpenAPI contracts, keep the baseline first and c
 
 For two local Protobuf schemas, run the [field-number exercise](references/protobuf-diff.md) from your imported Notes fixtures. Supply the candidate first and pass the baseline to `--against`. Check the diagnostic type before recording a finding. If a JSON key changes, compare the binary and JSON rules and read one synthetic message in both directions. Record which fields each reader retains. [Notes JSON name exercise](references/protobuf-diff.md#read-a-renamed-json-field).
 
+For two local GraphQL SDL releases, run the [GraphQL SDL compatibility exercise](references/graphql-diff.md) with `compare_graphql.py` and the `notes-graphql/` fixtures in your imported workspace. Pin the baseline, candidate and optional saved operation SHA-256 digests, record `DANGEROUS` changes separately from operation validation errors, and keep syntax errors unverified.
+
 For recording formats and inspection arguments, see the [saved capture reference](references/saved-captures.md).
