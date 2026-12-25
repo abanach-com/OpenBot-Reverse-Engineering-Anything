@@ -106,10 +106,10 @@ The team ZIP installs `notes.html`, `notes-archive.html` and `check_notes_ui.py`
 | Save | Example, Note 2, a count of 2 notes and the text Saved | The main region matches the ARIA snapshot `- status: Saved` |
 | Reset | Only Example remains, the count is 1 note and Saved clears | Save can be exercised again from the restored state |
 
-Use Python with Playwright 1.59.0 and its matching Chromium headless shell. Prepare them in a dedicated environment before the offline run. Linux also requires the Chromium system libraries. [Playwright Python release](https://github.com/microsoft/playwright-python/releases/tag/v1.59.0) · [Browser installation](https://playwright.dev/python/docs/browsers#chromium-headless-shell).
+Use Python 3.11 or later with Playwright 1.59.0, its matching Chromium headless shell, and `axe-playwright-python` 0.1.10 (which bundles `axe-core` v4.14.1 for offline `page.evaluate()` injection). Prepare them in a dedicated environment before the offline run. Linux also requires the Chromium system libraries. [Playwright Python release](https://github.com/microsoft/playwright-python/releases/tag/v1.59.0) · [Browser installation](https://playwright.dev/python/docs/browsers#chromium-headless-shell) · [axe-playwright-python](https://github.com/pamelafox/axe-playwright-python).
 
 ```sh
-python -m pip install playwright==1.59.0
+python -m pip install playwright==1.59.0 axe-playwright-python==0.1.10
 python -m playwright install --only-shell chromium
 ```
 
@@ -119,7 +119,7 @@ In the directory containing the three reviewed files, run the bundled check. The
 python -B check_notes_ui.py
 ```
 
-Expect thirteen passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the three file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+Expect nineteen passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the three file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
 
 ### Keyboard checks
 
@@ -172,6 +172,19 @@ Open Note details on a fresh page. Locate the center of the Save button and chec
 | Fresh in-memory control using `show()`, click Save's position | Open | `Example` and `Note 2`, count `2 notes`, feedback `Saved` |
 
 The second click confirms that the first click targeted a working Save location. The control demonstrates the unintended write when the dialog allows interaction with the background.
+
+### Full-DOM accessibility audit with axe-core
+
+Run `Axe().run(page, options=...)` in the same offline Chromium context (`offline=True`, `service_workers="block"`, `requests == []`) with a fresh page per case and tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, and `best-practice`. `axe-playwright-python` 0.1.10 (MIT) embeds `axe-core` v4.14.1 (MPL-2.0) locally and injects it into the page without network calls. Sweep every interactive state of `notes.html` (initial, after `Save`, after `Reset`, `Note details` open, after `Escape`) and `notes-archive.html` (initial, `Archive Tide pool?` open, after `Confirm archive`) and expect `0` violations. `notes-archive.html` keeps `min-height: 24px` and vertical list spacing (`li + li { margin-top: 8px; }`) so adjacent buttons meet WCAG 2.2 Target Size (Minimum). [axe-core v4.14.1](https://github.com/dequelabs/axe-core/releases/tag/v4.14.1) · [W3C Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
+
+| Fixture control | Behavioral or snapshot result | Expected `axe-core` finding |
+| --- | --- | --- |
+| `notes-archive.html` styled at `21 px` height with `0 px` list gap | Full Escape, confirmation and next-note Enter flow passes | `target-size` (`serious`, `2` nodes: `#archive`, `#next-note`) |
+| `notes.html` `#save` with `aria-hidden="true"` | Tab reaches `#save` and Enter still saves `Note 2` | `aria-hidden-focus` (`serious`, `1` node: `#save`) |
+| `notes.html` `#feedback` with `aria-live="true"` after `Save` | `to_match_aria_snapshot("- status: Saved")` still passes | `aria-valid-attr-value` (`critical`, `1` node: `#feedback`) |
+| `notes.html` open dialog `Close` button with empty text | Dialog opens with focus on that button | `button-name` (`critical`, `1` node) |
+
+Automated DOM rule checks supplement behavioral keyboard and pointer assertions; screen-reader speech still requires screen-reader testing.
 
 Sources. [export_environment_bundle schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/environmentToolContracts.ts#L11), [compare_web_screenshots schema](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/src/contracts/browserToolContracts.ts#L350), and [REA AgentEnv documentation](https://github.com/morluto/rea/blob/7616dea80244a2c195214764e7718466ecd2ecb5/docs/agent-environments.md).
 

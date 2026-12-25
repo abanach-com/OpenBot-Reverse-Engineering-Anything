@@ -76,6 +76,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.33.0.** Add `verify_wheel_provenance.py` to Sable's imported workspace, and merge the Sable, Aster, and Themis skill updates along with Orion's TASK-05 template. The [PEP 740 wheel provenance exercise](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/references/wheel-provenance.md) verifies Python wheel provenance offline against an explicit Sigstore `trusted_root.json` and pinned Fulcio certificate claims.
 
+**Updating from v1.34.0.** Update Linden's `notes-archive.html` and `check_notes_ui.py` in `imported/`, merge the Linden and Themis skill updates, and update Orion's TASK-06 template. The [full-DOM accessibility audit](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#full-dom-accessibility-audit-with-axe-core) enforces WCAG 2.2 `target-size` spacing on the archive buttons and runs offline `axe-core` checks across all UI fixture states.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

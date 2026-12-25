@@ -314,6 +314,39 @@ class ArchiveTests(unittest.TestCase):
                 self.assertEqual(workspace[f"tasks/{path.name}"].encode("utf-8"), path.read_bytes())
         check_links(workspace, {"", "tasks"}, set(workspace))
 
+    def test_packaged_notes_ui_requires_axe_and_styles_archive_targets(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            bundle, _ = write_archive(root, collect_entries(ROOT))
+            with ZipFile(bundle) as archive:
+                manifest = json.loads(archive.read(MANIFEST_PATH))
+                env_builder = next(agent for agent in manifest["agents"] if agent["key"] == "rea-environment-builder")
+                archive_html = archive.read(f"{env_builder['files']}/notes-archive.html").decode("utf-8")
+                ui_test = archive.read(f"{env_builder['files']}/check_notes_ui.py").decode("utf-8")
+                (root / "check_notes_ui.py").write_text(ui_test, encoding="utf-8")
+
+            self.assertIn("min-height: 24px", archive_html)
+            self.assertIn("margin-top: 8px", archive_html)
+            probe = (
+                "import runpy, sys, types\n"
+                "pw = types.ModuleType('playwright')\n"
+                "sync_api = types.ModuleType('playwright.sync_api')\n"
+                "sync_api.expect = lambda *a, **kw: None\n"
+                "sync_api.sync_playwright = lambda: None\n"
+                "pw.sync_api = sync_api\n"
+                "sys.modules['playwright'] = pw\n"
+                "sys.modules['playwright.sync_api'] = sync_api\n"
+                "sys.modules['axe_playwright_python'] = None\n"
+                "runpy.run_path(sys.argv[1], run_name='__main__')\n"
+            )
+            res = subprocess.run(
+                [sys.executable, "-B", "-c", probe, str(root / "check_notes_ui.py")],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("axe-playwright-python==0.1.10", res.stderr)
+
     def test_archive_rejects_same_length_payload_change(self):
         with TemporaryDirectory() as directory:
             entries = {MANIFEST_PATH: b"{}"}

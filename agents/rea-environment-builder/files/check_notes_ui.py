@@ -4,10 +4,21 @@ import unittest
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+try:
+    from axe_playwright_python.sync_playwright import Axe
+except ImportError as error:
+    raise ImportError(
+        "axe-playwright-python==0.1.10 is required alongside playwright for offline DOM accessibility audits."
+    ) from error
 
 
 SAVED_STATUS = "- status: Saved"
 DETAILS_DESCRIPTION = "Example is the first note in this list."
+AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+AXE_OPTIONS = {
+    "runOnly": {"type": "tag", "values": AXE_TAGS},
+    "resultTypes": ["violations"],
+}
 
 
 class OfflineFixtureTest(unittest.TestCase):
@@ -22,9 +33,34 @@ class OfflineFixtureTest(unittest.TestCase):
         self.addCleanup(self.assertEqual, requests, [], "The fixture attempted a page request")
         self.addCleanup(context.close)
 
+        self.axe = Axe()
         self.page = context.new_page()
         fixture = Path(__file__).with_name(self.fixture_name)
         self.page.set_content(fixture.read_text(encoding="utf-8"))
+
+    def run_axe(self):
+        return self.axe.run(self.page, options=AXE_OPTIONS)
+
+    def assert_no_axe_violations(self, state: str):
+        results = self.run_axe()
+        self.assertEqual(
+            results.violations_count,
+            0,
+            f"Unexpected accessibility violations in {state}:\n{results.generate_report()}",
+        )
+
+    def assert_axe_violation(self, rule_id: str, *, impact: str, expected_nodes: int):
+        results = self.run_axe()
+        matches = [violation for violation in results.response["violations"] if violation["id"] == rule_id]
+        self.assertEqual(
+            len(matches),
+            1,
+            f"Expected rule {rule_id!r}, got:\n{results.generate_report()}",
+        )
+        violation = matches[0]
+        self.assertEqual(violation["impact"], impact)
+        self.assertEqual(len(violation["nodes"]), expected_nodes)
+        return violation
 
 
 class NotesUITest(OfflineFixtureTest):
@@ -197,6 +233,49 @@ class NotesUITest(OfflineFixtureTest):
         with self.assertRaises(AssertionError):
             expect(opener).to_be_focused(timeout=500)
 
+    def test_dom_passes_offline_axe_audit_across_states(self):
+        self.assert_no_axe_violations("notes initial")
+        self.open_details_with_keyboard()
+        self.assert_no_axe_violations("notes with Note details open")
+        self.dismiss_details_with_escape()
+        self.assert_no_axe_violations("notes after Escape")
+        self.save.click()
+        self.assert_saved_state()
+        self.assert_no_axe_violations("notes after Save")
+        self.reset.click()
+        self.assert_initial_state()
+        self.assert_no_axe_violations("notes after Reset")
+
+    def test_hidden_focusable_save_still_works_but_fails_axe_audit(self):
+        save_button = self.page.locator("#save")
+        save_button.evaluate("el => el.setAttribute('aria-hidden', 'true')")
+        expect(self.save).to_have_count(0)
+        violation = self.assert_axe_violation("aria-hidden-focus", impact="serious", expected_nodes=1)
+        self.assertEqual(violation["nodes"][0]["target"], ["#save"])
+
+        self.page.keyboard.press("Tab")
+        expect(save_button).to_be_focused()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator("#notes li")).to_have_text(["Example", "Note 2"])
+        expect(self.page.locator("#count")).to_have_text("2 notes")
+        expect(self.page.locator("#feedback")).to_have_text("Saved")
+
+    def test_invalid_aria_live_passes_snapshot_but_fails_axe_audit(self):
+        self.page.locator("#feedback").evaluate("el => el.setAttribute('aria-live', 'true')")
+        self.save.click()
+        self.assert_saved_state()
+        expect(self.main).to_match_aria_snapshot(SAVED_STATUS)
+        violation = self.assert_axe_violation("aria-valid-attr-value", impact="critical", expected_nodes=1)
+        self.assertEqual(violation["nodes"][0]["target"], ["#feedback"])
+
+    def test_unlabelled_dialog_button_receives_focus_but_fails_axe_audit(self):
+        close_button = self.page.locator("dialog button")
+        close_button.evaluate("el => { el.textContent = ''; }")
+        self.page.get_by_role("button", name="Note details", exact=True).click()
+        expect(self.page.locator("dialog")).to_be_visible()
+        expect(close_button).to_be_focused()
+        self.assert_axe_violation("button-name", impact="critical", expected_nodes=1)
+
 
 class ArchiveKeyboardTest(OfflineFixtureTest):
     fixture_name = "notes-archive.html"
@@ -242,6 +321,31 @@ class ArchiveKeyboardTest(OfflineFixtureTest):
         expect(self.page.locator("body")).to_be_focused()
         self.page.keyboard.press("Enter")
         expect(self.page.get_by_role("status")).to_have_text("Tide pool archived")
+
+    def test_archive_fixture_passes_offline_axe_audit_across_states(self):
+        self.assert_no_axe_violations("archive initial")
+        self.page.keyboard.press("Tab")
+        self.page.keyboard.press("Enter")
+        dialog = self.page.get_by_role("dialog", name="Archive Tide pool?", exact=True)
+        expect(dialog).to_be_visible()
+        self.assert_no_axe_violations("archive dialog open")
+        self.page.keyboard.press("Tab")
+        self.page.keyboard.press("Enter")
+        expect(dialog).to_be_hidden()
+        self.assert_no_axe_violations("archive after confirm")
+
+    def test_undersized_adjacent_buttons_pass_keyboard_flow_but_fail_target_size(self):
+        self.page.add_style_tag(
+            content="li + li { margin-top: 0 !important; } button { height: 21px !important; min-height: 0 !important; padding: 0 !important; }"
+        )
+        violation = self.assert_axe_violation("target-size", impact="serious", expected_nodes=2)
+        targets = [node["target"][0] for node in violation["nodes"]]
+        self.assertCountEqual(targets, ["#archive", "#next-note"])
+
+        self.archive_with_keyboard()
+        expect(self.page.get_by_role("button", name="Open Dune survey")).to_be_focused()
+        self.page.keyboard.press("Enter")
+        expect(self.page.get_by_role("status")).to_have_text("Dune survey opened")
 
 
 if __name__ == "__main__":
