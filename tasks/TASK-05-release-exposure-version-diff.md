@@ -86,6 +86,10 @@ If the project promises local Python source for a named command, supply its case
 
 For a public Python function, freeze a representative old call and have Aster compare the parameter order in each wheel using `--parameters MEMBER FUNCTION`. Orion can generate three Notes wheels with `--wheel-api`. In the exercise, Themis compares the same positional call, keyword call and call with defaults in all three. Give Sable a separate verdict for each call and report the RECORD result alongside them.
 
+#### Verify PEP 740 wheel provenance
+
+When a Python wheel release requires publisher provenance, Aster hands off the frozen wheel filename, SHA-256, and `.provenance` file to Sable (`rea-security-exposure`). Sable runs `verify_wheel_provenance.py` offline against the reviewer-frozen `trusted_root.json` and pinned policy (repository slug, numeric repository ID, workflow path, source ref, commit digest, and GitHub-hosted runner requirement). In the public controls, `pip-25.0.1` (`pypa/pip`, ID `1446467`) and `packaging-26.4` (`pypa/packaging`, ID `19837758`, `refs/heads/main`) verify cleanly, whereas requiring `refs/tags/26.4` on `packaging-26.4`, altering `pip` and regenerating `RECORD` (`inspect_wheel.py --check-record` = `match`), renaming the wheel, changing the repository/workflow/repository ID, or supplying a mismatched `trusted_root.json` all return `mismatch`, and an absent `.provenance` file returns `unverified`. Themis independently recomputes all input digests, replays the positive and negative controls, and keeps unsigned JSON `publisher.environment` metadata non-authoritative.
+
 ### Review a supplied release
 
 1. Freeze applicable checks and artifact identities. For the selected PE fixture, use `inspect_pe_certificates` and `inspect_binary_hardening` for signing table and requested hardening metadata. For an admitted Electron executable, optionally read explicitly required fuse metadata with `inspect_electron_fuses`.

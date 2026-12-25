@@ -74,6 +74,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.32.0.** Add `compare_graphql.py` and the `notes-graphql/` directory to Delta's imported workspace, and merge the Delta and Themis skill updates along with Orion's TASK-04 template. The [GraphQL SDL compatibility exercise](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/references/graphql-diff.md) checks backward-breaking schema diffs, dangerous enum additions, root query switches, and saved client operations offline.
 
+**Updating from v1.33.0.** Add `verify_wheel_provenance.py` to Sable's imported workspace, and merge the Sable, Aster, and Themis skill updates along with Orion's TASK-05 template. The [PEP 740 wheel provenance exercise](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/references/wheel-provenance.md) verifies Python wheel provenance offline against an explicit Sigstore `trusted_root.json` and pinned Fulcio certificate claims.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

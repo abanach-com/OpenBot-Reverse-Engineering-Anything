@@ -214,6 +214,38 @@ class ArchiveTests(unittest.TestCase):
                 self.assertEqual(res.stdout, "")
                 self.assertIn("Unverified:", res.stderr)
 
+    def test_import_contains_task05_wheel_provenance_helper_and_fails_closed(self):
+        entries = collect_entries(ROOT)
+        manifest = json.loads(entries[MANIFEST_PATH])
+        sable = next(agent for agent in manifest["agents"] if agent["key"] == "rea-security-exposure")
+        helper_key = f"{sable['files']}/verify_wheel_provenance.py"
+        ref_key = f"{sable['files'].removesuffix('/files')}/skills/rea-security-and-exposure-audit/references/wheel-provenance.md"
+        self.assertIn(helper_key, entries)
+        self.assertIn(ref_key, entries)
+
+        helper = ROOT / helper_key
+        with TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            wheel = tmp / "demo_notes-1.0-py3-none-any.whl"
+            prov = tmp / "demo_notes-1.0-py3-none-any.whl.provenance.json"
+            root = tmp / "trusted_root.json"
+            wheel.write_bytes(b"not-a-real-wheel")
+            prov.write_text("{}", encoding="utf-8")
+            root.write_text("{}", encoding="utf-8")
+            res = subprocess.run(
+                [
+                    sys.executable, "-IBS", str(helper), str(wheel),
+                    "--provenance", str(prov),
+                    "--trusted-root", str(root),
+                    "--repo", "pypa/pip",
+                    "--workflow", "release.yml",
+                ],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 2)
+            self.assertEqual(res.stdout, "")
+            self.assertIn("Unverified:", res.stderr)
+
     def test_imported_task05_generator_produces_the_documented_pair(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

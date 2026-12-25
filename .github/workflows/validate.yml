@@ -68,6 +68,37 @@ jobs:
         run: |
           python -m pip install packaging==25.0
           python -B scripts/test_wheel_metadata.py
+      - name: Test the packaged PEP 740 wheel provenance verifier
+        shell: bash
+        run: |
+          python -m pip install pypi-attestations==0.0.32 sigstore==4.6.0
+          pep_dir="$RUNNER_TEMP/pep740-fixtures"
+          mkdir -p "$pep_dir"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://files.pythonhosted.org/packages/c9/bc/b7db44f5f39f9d0494071bddae6880eb645970366d0a200022a1a93d57f5/pip-25.0.1-py3-none-any.whl \
+            -o "$pep_dir/pip-25.0.1-py3-none-any.whl"
+          curl --fail --location --silent --show-error --retry 3 \
+            -H "Accept: application/vnd.pypi.integrity.v1+json" \
+            https://pypi.org/integrity/pip/25.0.1/pip-25.0.1-py3-none-any.whl/provenance \
+            -o "$pep_dir/pip-25.0.1-py3-none-any.whl.provenance.json"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl \
+            -o "$pep_dir/packaging-26.4-py3-none-any.whl"
+          curl --fail --location --silent --show-error --retry 3 \
+            -H "Accept: application/vnd.pypi.integrity.v1+json" \
+            https://pypi.org/integrity/packaging/26.4/packaging-26.4-py3-none-any.whl/provenance \
+            -o "$pep_dir/packaging-26.4-py3-none-any.whl.provenance.json"
+          (
+            cd "$pep_dir"
+            sha256sum --check <<'EOF'
+          c46efd13b6aa8279f33f2864459c8ce587ea6a1a59ee20de055868d8f7688f7f  pip-25.0.1-py3-none-any.whl
+          edb42b23b4961b75200dc345ea295fdc26890ff7945d158d40fb97a553e4bedf  pip-25.0.1-py3-none-any.whl.provenance.json
+          81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2  packaging-26.4-py3-none-any.whl
+          763dd3ea51fdff6f7cff936b9c1093a433ea52d698e36a665a844b716c2cabf6  packaging-26.4-py3-none-any.whl.provenance.json
+          EOF
+          )
+          python -c 'from pathlib import Path; import sys; from sigstore.models import ClientTrustConfig; Path(sys.argv[1]).write_text(ClientTrustConfig.production(offline=False).trusted_root._inner.to_json(), encoding="utf-8")' "$pep_dir/trusted_root.json"
+          PEP740_FIXTURES_DIR="$pep_dir" python -B scripts/test_wheel_provenance.py
       - name: Test packaged ASAR entry extent and integrity checks
         run: python -B scripts/test_asar_integrity.py
       - name: Test the packaged CycloneDX dependencies, license evidence and component hashes

@@ -1,6 +1,6 @@
 # Verify build provenance offline
 
-Use this [OpenBot](https://github.com/nightly-labs/openbot) check when the release policy names a GitHub repository and a workflow that may sign for it. Sable checks the signed statement against the supplied file. Themis repeats the check with the same policy.
+Use this [OpenBot](https://github.com/nightly-labs/openbot) check when the release policy names a GitHub repository and a workflow that may sign for it. Sable checks the signed statement against the supplied file. Themis repeats the check with the same policy. For Python wheel `.provenance` documents in PEP 740 format, which `gh attestation verify` does not read, use the [PEP 740 wheel provenance reference](wheel-provenance.md) instead.
 
 ## Agree on the inputs
 

@@ -27,4 +27,6 @@ See [Release audit reference](references/release-audit.md).
 
 When a release requires signed build provenance, use the [offline provenance exercise](references/offline-provenance.md). Check the supplied artifact against an independently agreed signer and source policy. Match the certificate’s numeric source repository ID to the frozen policy on the verified statement covering the artifact digest. Give Themis the exact inputs and policy for a second check.
 
+For a Python wheel with a PEP 740 `.provenance` file, follow the [PEP 740 wheel provenance reference](references/wheel-provenance.md) and run `verify_wheel_provenance.py` against a reviewer-frozen `trusted_root.json`, binding numeric repository ID, source ref, commit digest, and GitHub-hosted runner claims directly from the Fulcio certificate. Treat unsigned JSON `publisher` fields such as `environment` as non-authoritative and hand all inputs and digests to Themis for an independent check.
+
 When Mira reports a component moving into effective `required` scope in `TASK-05` (including via an omitted CycloneDX `scope`), record the policy impact separately from version or license wording changes and verify shipping inclusion with Aster before clearing the release.

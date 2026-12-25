@@ -23,7 +23,7 @@ For installed npm packages in a supplied ZIP, follow [the Syft and CycloneDX wor
 
 For an npm tarball with separate import and require declarations, [check the packed export targets](references/npm-exports.md). Give Themis the archive digest, exact manifest condition, declared path and observed member. Record the consumer result when tested.
 
-For a supplied Python wheel, follow the [wheel metadata check](references/wheel-metadata.md). Give Themis the original filename, wheel digest, metadata member, two identity checks and the verdict for the agreed Python version. When package contents are in scope, use the [RECORD check](references/wheel-metadata.md#check-files-against-record) and report the file count or the first discrepancy.
+For a supplied Python wheel, follow the [wheel metadata check](references/wheel-metadata.md). Give Themis the original filename, wheel digest, metadata member, two identity checks and the verdict for the agreed Python version. When package contents are in scope, use the [RECORD check](references/wheel-metadata.md#check-files-against-record) and report the file count or the first discrepancy. Because `RECORD` verifies internal archive consistency only, hand off the frozen filename, wheel SHA-256, and any PEP 740 `.provenance` document to `rea-security-exposure` whenever publisher origin must be established.
 
 When reviewing advertised wheel platforms, [compare filename and WHEEL tags](references/wheel-metadata.md#compare-filename-and-wheel-compatibility-tags). Give Themis the exact member and the tags found on each side.
 
