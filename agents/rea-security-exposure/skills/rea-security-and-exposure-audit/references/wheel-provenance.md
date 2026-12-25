@@ -21,7 +21,7 @@ curl --fail --location --silent --show-error -H "Accept: application/vnd.pypi.in
   -o pip-25.0.1-py3-none-any.whl.provenance.json \
   https://pypi.org/integrity/pip/25.0.1/pip-25.0.1-py3-none-any.whl/provenance
 curl --fail --location --silent --show-error -o packaging-26.4-py3-none-any.whl \
-  https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl
+  https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl
 curl --fail --location --silent --show-error -H "Accept: application/vnd.pypi.integrity.v1+json" \
   -o packaging-26.4-py3-none-any.whl.provenance.json \
   https://pypi.org/integrity/packaging/26.4/packaging-26.4-py3-none-any.whl/provenance

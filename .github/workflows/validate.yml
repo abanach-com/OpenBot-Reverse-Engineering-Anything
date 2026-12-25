@@ -82,7 +82,7 @@ jobs:
             https://pypi.org/integrity/pip/25.0.1/pip-25.0.1-py3-none-any.whl/provenance \
             -o "$pep_dir/pip-25.0.1-py3-none-any.whl.provenance.json"
           curl --fail --location --silent --show-error --retry 3 \
-            https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl \
+            https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl \
             -o "$pep_dir/packaging-26.4-py3-none-any.whl"
           curl --fail --location --silent --show-error --retry 3 \
             -H "Accept: application/vnd.pypi.integrity.v1+json" \
