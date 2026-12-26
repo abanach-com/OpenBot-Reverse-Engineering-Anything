@@ -78,6 +78,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.34.0.** Update Linden's `notes-archive.html` and `check_notes_ui.py` in `imported/`, merge the Linden and Themis skill updates, and update Orion's TASK-06 template. The [full-DOM accessibility audit](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#full-dom-accessibility-audit-with-axe-core) enforces WCAG 2.2 `target-size` spacing on the archive buttons and runs offline `axe-core` checks across all UI fixture states.
 
+**Updating from v1.35.0.** Copy `check_deb_variant.py` into Aster's imported workspace, merge the Aster, Sable and Themis skills, and update Orion's TASK-05 template. The [Debian package exercise](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/debian-variant.md) checks whether the CPU variant declared in a local package agrees with its release plan.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

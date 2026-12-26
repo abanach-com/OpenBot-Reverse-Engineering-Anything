@@ -74,6 +74,10 @@ For a component scope review, Mira also compares `declared_scope` and `effective
 
 Orion runs `python imported/make_release_pair.py --npm-exports notes-exports` and gives Aster the two tarballs and their hashes. Aster follows the packed npm export reference in the static-artifact skill. Record a separate row for each of the import and require declarations and each JavaScript default. Themis independently reads the archive and checks the strict TypeScript consumers on the original Notes fixtures. The candidate omits only `package/dist/index.d.mts`. Both JavaScript paths still resolve, and only the ES module consumer gives TS7016. For a supplied release, record consumer compatibility as unverified until a representative consumer is tested.
 
+### Check a Debian package variant
+
+Orion supplies the local `.deb`, its approved SHA-256, package identity and the release plan's variant rule. Aster runs `check_deb_variant.py` from the imported workspace with `--expect-absent` or `--expect amd64v3` as applicable. A baseline package carrying an unexpected `amd64v1` is a mismatch even when its filename and architecture agree. Themis independently hashes the package and reads the named control fields with `dpkg-deb --field`. Sable records the packaging verdict. A missing plan or incomplete read leaves it unverified. Actual CPU compatibility needs separate evidence.
+
 ### Check a Python wheel
 
 For a supplied `.whl`, Orion gives Aster its original filename, digest and target Python version. Aster follows the wheel metadata reference in the static-artifact skill. Record name agreement, version agreement and the interpreter requirement as separate rows. Themis checks the same bytes independently. For the public `packaging` 25.0 sample, both identities agree, Python 3.12.0 is allowed and 3.7.0 is excluded. Treat missing `Requires-Python` as undeclared. [Core metadata](https://packaging.python.org/en/latest/specifications/core-metadata/#requires-python).

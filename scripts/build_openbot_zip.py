@@ -29,7 +29,7 @@ WORKSPACE_FILES = {
         "notes-abi/rebuild-paths.sh", "notes-abi/build-versions.sh",
         "notes-abi/versioned.c", "notes-abi/version-client.c", "notes-abi/notes.map",
     ),
-    "rea-static-artifacts": ("ARTIFACT_ROUTING_GUIDE.md", "catalog_npm_release.py", "inspect_wheel.py"),
+    "rea-static-artifacts": ("ARTIFACT_ROUTING_GUIDE.md", "catalog_npm_release.py", "check_deb_variant.py", "inspect_wheel.py"),
     "rea-web-electron": ("ELECTRON_WEB_CHECKLIST.md", "inspect_asar.py"),
     "rea-dynamic-runtime": ("RUNTIME_SAFETY_RUNBOOK.md",),
     "rea-network-protocol": (

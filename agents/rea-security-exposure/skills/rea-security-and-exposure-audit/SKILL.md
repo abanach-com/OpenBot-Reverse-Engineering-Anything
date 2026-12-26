@@ -17,6 +17,8 @@ Keep analysis offline. Exclude live debugging or instrumentation, arbitrary comm
 3. Give each finding its policy requirement, check ID if provided, artifact digest, observed status, coverage and a release remediation. Keep declared signer information separate from verified trust or authenticity.
 4. Suppress sensitive values and raw material. If input fails sanitization, pause that branch and request a clean copy. Route integrity contradictions for review with unknown status.
 
+For a Debian variant requirement in TASK-05, bind Aster's receipt to the approved package digest and identity. Compare the observed field with the release plan and record the packaging decision after Themis repeats the field read. Keep an unverified requirement open.
+
 For two builds of the same ZIP, follow the [ZIP rebuild comparison](references/zip-rebuilds.md). Use the packaged member reader to record both archive digests and the digests of the selected file. Attribute a container difference only where the header or member evidence accounts for it.
 
 For a TAR built from an explicit file list, record the input order and verify whether sorting it restores the baseline bytes. Use Orion's original Notes archives to check the diagnosis. [TAR file-list exercise](references/tar-order.md).

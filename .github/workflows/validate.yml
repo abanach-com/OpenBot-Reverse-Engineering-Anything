@@ -64,6 +64,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/notes-tools" --ignore-scripts --no-audit --no-fund publint@0.3.25 typescript@5.9.3
           PATH="$RUNNER_TEMP/notes-tools/node_modules/.bin:$PATH" python -B scripts/test_npm_exports.py
+      - name: Test the packaged Debian architecture variant check
+        run: python -B scripts/test_deb_variant.py
       - name: Test the packaged wheel metadata reader
         run: |
           python -m pip install packaging==25.0
