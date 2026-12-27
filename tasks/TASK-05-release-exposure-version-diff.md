@@ -58,6 +58,8 @@ If the scope includes a software bill of materials, ask Mira for a separate decl
 
 If a supplied ZIP contains installed npm packages but no inventory, Aster can run the packaged npm catalog helper. Give Mira its original CycloneDX document, its receipt and the observed ZIP digest for each release. Themis can rerun the schema check and independently compare the named package rows. This optional route needs Syft and CycloneDX CLI on the operator's host.
 
+For a release with a declared license and a separate SBOM producer conclusion, ask Mira for `--license-roles`. The two Notes license fixtures describe the same release. Only the concluded expression changes, from MIT to Apache-2.0. Themis checks each value and acknowledgement at its reported JSON Pointer. Sable records which statement changed and requests supporting evidence if the decision depends on the conclusion.
+
 For two single SPDX expressions, Mira can add `--spdx-logic` to the component comparison. Ask Themis to check the original rows and their acknowledgement fields. Reordering `MIT OR Apache-2.0` preserves the formula. Replacing `OR` with `AND` changes it. Missing or unsupported input leaves the logical result unknown.
 
 For a question about a direct dependency, give Mira the selected versioned PURL and both approved release hashes. The Notes graph fixtures add a direct declaration from Notes to storage while retaining the existing path through renderer. Ask Themis to resolve the local references at each document's dependency row and replay the missing-row control. A missing row leaves the comparison unknown.

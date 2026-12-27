@@ -28,10 +28,12 @@ class SpdxComparisonTests(unittest.TestCase):
             roster = json.loads(archive.read("openbot-import.json"))["agents"]
             mira = next(agent for agent in roster if agent["key"] == "rea-component-inventory")
             self.helper.write_bytes(archive.read(f"{mira['files']}/{self.helper.name}"))
+            self.role_docs = [json.loads(archive.read(f"{mira['files']}/notes-license-{side}.cdx.json"))
+                              for side in ("baseline", "candidate")]
             self.docs = [json.loads(archive.read(f"{mira['files']}/{side}.cdx.json"))
                          for side in ("baseline", "candidate")]
 
-    def compare(self, old, new, *, logic=True, isolated=False):
+    def compare(self, old, new, *, logic=True, isolated=False, roles=False):
         args = [sys.executable, "-B"]
         if isolated:
             args.extend(["-I", "-S"])
@@ -42,6 +44,8 @@ class SpdxComparisonTests(unittest.TestCase):
             path.write_bytes(json.dumps(doc).encode("utf-8"))
             digest = doc["metadata"]["component"]["hashes"][0]["content"]
             args.extend([str(path), f"--{side}-sha256", digest])
+        if roles:
+            args.append("--license-roles")
         if logic:
             args.append("--spdx-logic")
         return subprocess.run(args, capture_output=True, text=True, timeout=15)
@@ -86,6 +90,67 @@ class SpdxComparisonTests(unittest.TestCase):
                     expression("MIT" + " " * 510)):
             with self.subTest(new=new):
                 self.assertEqual(self.row(expression("MIT"), new)["spdx_logic"], "unknown")
+
+    def role_row(self):
+        old, new = (doc["components"][0]["licenses"] for doc in self.docs)
+        result = self.compare(old, new, roles=True, logic=False, isolated=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)["components"][0]
+
+    def test_packaged_declared_and_concluded_expressions(self):
+        self.docs = self.role_docs
+        row = self.role_row()
+        self.assertEqual(row["license_roles"], {"declared": "unchanged", "concluded": "changed",
+                                                "unspecified": "unknown"})
+        for side, conclusion in (("baseline", "MIT"), ("candidate", "Apache-2.0")):
+            evidence = row[side][0]["license_roles"]
+            self.assertEqual(evidence["declared"], [{"field": "expression", "value": "MIT OR Apache-2.0",
+                                                     "pointer": "/components/0/licenses/0/expression"}])
+            self.assertEqual(evidence["concluded"], [{"field": "expression", "value": conclusion,
+                                                      "pointer": "/components/0/licenses/1/expression"}])
+
+    def test_reordered_entries_and_unlabeled_expression(self):
+        self.docs = self.role_docs
+        candidate = self.docs[1]["components"][0]["licenses"]
+        candidate.reverse()
+        candidate[0]["expression"] = "MIT"
+        row = self.role_row()
+        self.assertEqual(row["licenses"], "unchanged")
+        self.assertEqual(row["license_roles"]["concluded"], "unchanged")
+        self.assertEqual(row["candidate"][0]["license_roles"]["concluded"][0]["pointer"],
+                         "/components/0/licenses/0/expression")
+        del candidate[0]["acknowledgement"]
+        row = self.role_row()
+        self.assertEqual(row["license_roles"], {"declared": "unchanged", "concluded": "unknown",
+                                                "unspecified": "unknown"})
+        self.assertEqual(row["candidate"][0]["license_roles"]["unspecified"][0]["value"], "MIT")
+
+    def test_license_ids_and_names_across_schema_versions(self):
+        self.docs = self.role_docs
+        self.docs[0]["specVersion"] = "1.6"
+        for doc in self.docs:
+            doc["components"][0]["licenses"] = [{"license": {"id": "MIT", "acknowledgement": "declared"}},
+                                               {"license": {"name": "Sample license"}}]
+        self.docs[1]["components"][0]["licenses"].append({"expression": "MIT", "acknowledgement": "concluded"})
+        row = self.role_row()
+        self.assertEqual(row["license_roles"], {"declared": "unchanged", "concluded": "unknown",
+                                                "unspecified": "unchanged"})
+        self.assertEqual(row["baseline"][0]["license_roles"]["declared"][0]["pointer"],
+                         "/components/0/licenses/0/license/id")
+        self.assertEqual(row["candidate"][0]["license_roles"]["unspecified"][0]["pointer"],
+                         "/components/0/licenses/1/license/name")
+
+    def test_unusable_role_input_remains_unknown(self):
+        self.docs = self.role_docs
+        old = self.docs[0]["components"][0]
+        for version, licenses in (("1.6", old["licenses"]), ("1.7", []),
+                                  ("1.7", [{"expression": "MIT", "acknowledgement": None}])):
+            with self.subTest(version=version, licenses=licenses):
+                self.docs[0]["specVersion"] = version
+                old["licenses"] = licenses
+                row = self.role_row()
+                self.assertEqual(row["licenses"], "unknown")
+                self.assertTrue(all(value == "unknown" for value in row["license_roles"].values()))
 
     def test_default_command_keeps_working_without_optional_packages(self):
         old = expression("MIT")

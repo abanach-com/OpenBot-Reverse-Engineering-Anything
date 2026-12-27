@@ -1,4 +1,4 @@
-"""Compare top-level CycloneDX 1.6 declarations for https://github.com/nightly-labs/openbot."""
+"""Compare top-level CycloneDX 1.6 and 1.7 declarations for https://github.com/nightly-labs/openbot."""
 
 import argparse
 import hashlib
@@ -31,7 +31,7 @@ VALID_SCOPES = ("required", "optional", "excluded")
 
 
 def component_scope(component):
-    """Return declared scope and CycloneDX 1.6 effective scope (default 'required')."""
+    """Return declared scope and effective scope (default 'required')."""
     if "scope" not in component:
         return None, "required"
     raw = component["scope"]
@@ -55,7 +55,8 @@ def compare_scope(before_entry, after_entry):
     return declared_status, effective_status
 
 
-def licenses(component):
+def license_values(component, spec_version):
+    """Keep source order so each value can be traced to its original JSON row."""
     entries = component.get("licenses")
     if not isinstance(entries, list) or not entries:
         return None
@@ -63,7 +64,7 @@ def licenses(component):
     for entry in entries:
         if not isinstance(entry, dict):
             return None
-        if "expression" in entry and len(entries) == 1 and "license" not in entry:
+        if "expression" in entry and "license" not in entry and (spec_version == "1.7" or len(entries) == 1):
             record, field = entry, "expression"
         else:
             record = entry.get("license")
@@ -72,10 +73,50 @@ def licenses(component):
             field = "id" if "id" in record else "name"
         value = record.get(field)
         acknowledgement = record.get("acknowledgement")
-        if not isinstance(value, str) or not value.strip() or acknowledgement not in (None, "declared", "concluded"):
+        if not isinstance(value, str) or not value.strip() or (
+            "acknowledgement" in record and acknowledgement not in ("declared", "concluded")
+        ):
             return None
         values.append({field: value, "acknowledgement": acknowledgement})
+    return values
+
+
+def sorted_licenses(values):
+    if values is None:
+        return None
     return sorted(values, key=lambda item: json.dumps(item, sort_keys=True))
+
+
+def licenses(component, spec_version="1.6"):
+    return sorted_licenses(license_values(component, spec_version))
+
+
+LICENSE_ROLES = ("declared", "concluded", "unspecified")
+
+
+def license_roles(values, component_pointer):
+    if values is None:
+        return None
+    groups = {role: [] for role in LICENSE_ROLES}
+    for index, row in enumerate(values):
+        field = next(key for key in row if key != "acknowledgement")
+        suffix = "expression" if field == "expression" else f"license/{field}"
+        groups[row["acknowledgement"] or "unspecified"].append({
+            "field": field, "value": row[field], "pointer": f"{component_pointer}/licenses/{index}/{suffix}"
+        })
+    return groups
+
+
+def compare_license_roles(before, after):
+    verdicts = {}
+    for role in LICENSE_ROLES:
+        if not before or not after or not before[role] or not after[role]:
+            verdicts[role] = "unknown"
+            continue
+        left = Counter((row["field"], row["value"]) for row in before[role])
+        right = Counter((row["field"], row["value"]) for row in after[role])
+        verdicts[role] = "unchanged" if left == right else "changed"
+    return verdicts
 
 
 def check_receipt(path, identity):
@@ -251,8 +292,8 @@ def bound_document(path, release_hash, receipt=None):
     if len(raw) > 5 * 1024 * 1024:
         raise ValueError("SBOM exceeds the helper's 5 MiB limit")
     doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
-    if not isinstance(doc, dict) or (doc.get("bomFormat"), doc.get("specVersion")) != ("CycloneDX", "1.6"):
-        raise ValueError("expected a CycloneDX 1.6 JSON document")
+    if not isinstance(doc, dict) or doc.get("bomFormat") != "CycloneDX" or doc.get("specVersion") not in ("1.6", "1.7"):
+        raise ValueError("expected a CycloneDX 1.6 or 1.7 JSON document")
     hashes = doc.get("metadata", {}).get("component", {}).get("hashes", [])
     declared = {item["content"].lower() for item in hashes if item.get("alg") == "SHA-256"}
     identity = {"release_sha256": release_hash.lower(), "document_sha256": hashlib.sha256(raw).hexdigest()}
@@ -266,7 +307,8 @@ def bound_document(path, release_hash, receipt=None):
     return doc, identity
 
 
-def inventory(path, release_hash, receipt=None, *, dependency_source=None, license_source=None, hash_source=None):
+def inventory(path, release_hash, receipt=None, *, dependency_source=None, license_source=None, hash_source=None,
+              check_license_roles=False):
     doc, identity = bound_document(path, release_hash, receipt)
     rows = {}
     for index, item in enumerate(doc["components"]):
@@ -275,13 +317,17 @@ def inventory(path, release_hash, receipt=None, *, dependency_source=None, licen
             raise ValueError(f"invalid component identity at /components/{index}")
         version = item.get("version")
         declared_scope, effective_scope = component_scope(item)
-        rows.setdefault(key, []).append({
+        values = license_values(item, doc["specVersion"])
+        entry = {
             "pointer": f"/components/{index}",
             "version": version if isinstance(version, str) and version.strip() else None,
-            "licenses": licenses(item),
+            "licenses": sorted_licenses(values),
             "declared_scope": declared_scope,
             "effective_scope": effective_scope,
-        })
+        }
+        if check_license_roles:
+            entry["license_roles"] = license_roles(values, entry["pointer"])
+        rows.setdefault(key, []).append(entry)
     if any(source is not None for source in (dependency_source, license_source, hash_source)):
         components = component_locations(doc)
         refs, purls = document_id_counts(doc)
@@ -346,6 +392,8 @@ def compare(left, right, *, check_spdx=False):
                     row[field] = "unchanged" if old == new else "changed"
             if "declared_scope" in before[0] and "declared_scope" in after[0]:
                 row["declared_scope"], row["effective_scope"] = compare_scope(before[0], after[0])
+            if "license_roles" in before[0] and "license_roles" in after[0]:
+                row["license_roles"] = compare_license_roles(before[0]["license_roles"], after[0]["license_roles"])
             if check_spdx:
                 row["spdx_logic"] = spdx_logic(before[0]["licenses"], after[0]["licenses"])
         result.append(row)
@@ -379,7 +427,7 @@ def inspect_local_edge(doc, source_ref, target_ref):
             return {**evidence, "reason": "unresolved dependency target", "edge_pointer": edge_pointer}
         pointer, component = components[ref]
         resolved.append({"bom_ref": ref, "edge_pointer": edge_pointer, "component_pointer": pointer,
-                         "licenses": licenses(component)})
+                         "licenses": licenses(component, doc["specVersion"])})
     return {**evidence, "status": "present" if target_ref in targets else "absent", "targets": resolved}
 
 
@@ -410,6 +458,8 @@ def main():
         parser.add_argument(side, type=Path)
         parser.add_argument(f"--{side}-sha256", required=True)
         parser.add_argument(f"--{side}-receipt", type=Path, help="trusted receipt from Aster's local catalog run")
+    parser.add_argument("--license-roles", action="store_true",
+                        help="compare literal license values by acknowledgement and show their source pointers")
     parser.add_argument("--spdx-logic", action="store_true",
                         help="also compare single SPDX expressions using packaging and license-expression")
     parser.add_argument("--direct-dependencies", metavar="PURL",
@@ -432,7 +482,7 @@ def main():
             report[side], inventories[side] = inventory(
                 getattr(args, side), getattr(args, side + "_sha256"), getattr(args, side + "_receipt"),
                 dependency_source=args.direct_dependencies, license_source=args.license_evidence,
-                hash_source=args.component_sha256,
+                hash_source=args.component_sha256, check_license_roles=args.license_roles,
             )
         except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
             message = str(error) if type(error) is ValueError else "unreadable or invalid SBOM"
