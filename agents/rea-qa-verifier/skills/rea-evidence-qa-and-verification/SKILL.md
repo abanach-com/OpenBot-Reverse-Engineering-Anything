@@ -69,6 +69,8 @@ For TASK-04 Protobuf, verify both schema and configuration digests. Read the fie
 
 For a changed Protobuf JSON name, verify the number, type, original field name and emitted key in both Notes schemas. Cross-read the binary and JSON fixtures independently in both directions. Check both the ID and the title after reading. Buf can exit successfully after discarding an unknown JSON key. [ProtoJSON field names](https://protobuf.dev/programming-guides/json/#field-names-as-json-keys).
 
+For the TASK-04 MCP check, independently hash both catalogs and the saved call. Find the tool by name in each catalog and read its input schema. Check the keys present in the saved arguments against the required and conditional fields. In the Notes fixture, verify that adding `locale` and omitting `format` in separate control calls each restores acceptance. Record which catalog rejected the original arguments and the rule pointer.
+
 For TASK-04 GraphQL SDL, freeze the baseline, candidate and saved operation SHA-256 digests before running `compare_graphql.py` offline. Repeat the identical-baseline control, inspect each changed schema declaration directly, and check `DANGEROUS` enum additions and root query switches separately from operation validation errors. Treat any SDL or operation syntax error as unverified.
 
 For a packed npm export, hash the same tarball, read its manifest and list its regular files. Check each declared type path separately from its JavaScript default. In the Notes control, only the candidate ES module consumer loses its declaration. Verify the CommonJS consumer and both resolved JavaScript files independently.

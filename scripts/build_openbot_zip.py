@@ -35,6 +35,7 @@ WORKSPACE_FILES = {
     "rea-network-protocol": (
         "CAPTURE_FORENSICS_GUIDE.md", "compare_graphql.py", "notes-baseline.openapi.json",
         "notes-removed.openapi.json", "notes-added.openapi.json",
+        "check_mcp_call.py", "notes-mcp/baseline.json", "notes-mcp/candidate.json", "notes-mcp/call.json",
         "notes-graphql/baseline.graphql", "notes-graphql/added.graphql",
         "notes-graphql/breaking.graphql", "notes-graphql/dangerous.graphql",
         "notes-graphql/root-changed.graphql", "notes-graphql/list-archived-notes.graphql",

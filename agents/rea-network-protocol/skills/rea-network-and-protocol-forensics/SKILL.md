@@ -23,4 +23,6 @@ For two local Protobuf schemas, run the [field-number exercise](references/proto
 
 For two local GraphQL SDL releases, run the [GraphQL SDL compatibility exercise](references/graphql-diff.md) with `compare_graphql.py` and the `notes-graphql/` fixtures in your imported workspace. Pin the baseline, candidate and optional saved operation SHA-256 digests, record `DANGEROUS` changes separately from operation validation errors, and keep syntax errors unverified.
 
+For a saved MCP tool call, use the [argument compatibility exercise](references/mcp-call.md). Select the named tool in both local catalogs and check the same arguments against each input schema. Report the result for that call and the exact rule that rejected it.
+
 For recording formats and inspection arguments, see the [saved capture reference](references/saved-captures.md).

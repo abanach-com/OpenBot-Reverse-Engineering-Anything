@@ -39,6 +39,10 @@ Use Delta's `baseline` and `json-name` Notes fixtures to review a title emitted 
 
 For two local GraphQL SDL releases and an optional saved client operation, Delta can run `compare_graphql.py` against the six files under `notes-graphql/` in Delta's imported workspace using pinned `@graphql-inspector/core@9.1.0` and `graphql@17.1.0` packages offline. Compare `baseline.graphql` against itself (`compatible`), `added.graphql` (`non-breaking`), `breaking.graphql` (`breaking`, 2 operation errors), `dangerous.graphql` (`dangerous`, 1 `ENUM_VALUE_ADDED` with 0 operation errors), and `root-changed.graphql` (`breaking`, `SCHEMA_QUERY_TYPE_CHANGED` caught even when `graphql-js` returns an empty breaking list). Record the tool versions, input order, SHA-256 digests, and change lists. Themis independently hashes all inputs, repeats the baseline control, inspects the changed SDL declarations directly, and treats syntax errors as unverified. [REA GraphQL limits](https://github.com/morluto/rea/blob/8d5f5d2300107dc734a1444529598befb9f52bad/docs/api-contracts.md#graphql-coverage-and-limits).
 
+## Optional saved MCP call check
+
+Supply two complete local `tools/list` responses and one sanitized, previously valid `tools/call` request for the same named tool. Run Delta's saved MCP call exercise with the baseline first. The Notes baseline accepts the archived arguments. The candidate requires `locale` whenever `format` is present and rejects the same call. Themis independently checks the three input hashes, reads the indicated schema rule and repeats both passing controls. Record the verdict for this call only. An absent witness, unsupported schema or rejected baseline leaves backward compatibility unverified. [MCP tool contracts](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/38c84e9f93ad191d9eb26d92b945d17bd0efcaf3/docs/specification/2025-11-25/server/tools.mdx).
+
 ## Acceptance cases
 
 The values below are synthetic examples. When adapting this task to an approved release, substitute the agreed expected values before inspection.

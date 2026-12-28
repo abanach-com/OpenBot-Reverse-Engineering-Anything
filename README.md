@@ -82,6 +82,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.36.0.** Update Mira’s `compare_components.py`, charter and skill, add both `notes-license-*.cdx.json` fixtures, and merge Themis’s skill and Orion’s TASK-05 template. The [license comparison exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/component-diff.md#compare-declared-and-concluded-license-values) shows which statement changed when the package author and the SBOM producer report different licenses.
 
+**Updating from v1.37.0.** Copy `check_mcp_call.py` and the `notes-mcp/` folder to Delta's imported workspace. Merge Delta's and Themis's skill updates and Orion's TASK-04 template. The [saved MCP call exercise](agents/rea-network-protocol/skills/rea-network-and-protocol-forensics/references/mcp-call.md) checks whether two tool catalogs accept the same client arguments.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.
