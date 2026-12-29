@@ -1,6 +1,7 @@
 """Test the GNU tar exercise shipped to agents for https://github.com/nightly-labs/openbot."""
 
 import json
+import lzma
 import os
 import subprocess
 import sys
@@ -33,6 +34,27 @@ class TarOrderTests(unittest.TestCase):
             cwd=root, env=dict(os.environ, TAR_OPTIONS="--exclude=*"), check=True, timeout=30,
             stdout=subprocess.DEVNULL,
         )
+
+    def test_xz_encoder_modes_on_packaged_tar_inputs(self):
+        root = self.fixtures.parent
+        target = root / "xz-examples"
+        subprocess.run(
+            [sys.executable, "-IB", root / "make_release_pair.py", "--xz-modes", target],
+            env=dict(os.environ, XZ_OPT="--not-an-option", XZ_DEFAULTS="--not-an-option"),
+            check=True, stdout=subprocess.DEVNULL, timeout=30,
+        )
+        single = (target / "single.tar.xz").read_bytes()
+        parallel = (target / "parallel.tar.xz").read_bytes()
+        self.assertNotEqual(single, parallel)
+        self.assertEqual(single, (target / "single-repeat.tar.xz").read_bytes())
+        self.assertEqual(parallel, (target / "parallel-one.tar.xz").read_bytes())
+        baseline = (target / "baseline.tar").read_bytes()
+        self.assertEqual(baseline, (target / "repeat.tar").read_bytes())
+        for data in (single, parallel):
+            self.assertEqual(lzma.decompress(data, format=lzma.FORMAT_XZ), baseline)
+        changed = (target / "content.tar").read_bytes()
+        self.assertNotEqual(changed, baseline)
+        self.assertEqual(lzma.decompress((target / "content-parallel.tar.xz").read_bytes()), changed)
 
     def test_explicit_member_order(self):
         for label, expected in (("baseline", NAMES), ("reversed", NAMES[::-1]), ("sorted", NAMES)):

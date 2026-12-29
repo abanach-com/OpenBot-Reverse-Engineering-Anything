@@ -91,6 +91,30 @@ def write_tar_order_examples(stage: Path) -> None:
         pack("content", "baseline")
 
 
+def write_xz_examples(stage: Path) -> None:
+    """Compress the controlled TAR builds with explicit XZ encoder modes."""
+    xz = shutil.which("xz")
+    if not xz:
+        raise ValueError("This exercise requires XZ Utils 5.4 or later.")
+    env = dict(os.environ, LC_ALL="C")
+    for option in ("XZ_DEFAULTS", "XZ_OPT"):
+        env.pop(option, None)
+    print(subprocess.check_output([xz, "--version"], env=env, text=True).strip())
+    for name, source, threads in (
+        ("single", "baseline", "1"),
+        ("single-repeat", "repeat", "1"),
+        ("parallel", "repeat", "2"),
+        ("parallel-one", "baseline", "+1"),
+        ("content-parallel", "content", "2"),
+    ):
+        with (stage / f"{name}.tar.xz").open("xb") as output:
+            subprocess.run(
+                [xz, "--stdout", "-3", "--check=crc64", "--block-size=8KiB",
+                 "--no-adjust", f"--threads={threads}", stage / f"{source}.tar"],
+                stdout=output, env=env, check=True, timeout=30,
+            )
+
+
 def write_npm_exports(stage: Path) -> None:
     npm = shutil.which("npm")
     if not npm:
@@ -213,6 +237,7 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--rebuilds", action="store_true", help="generate the ZIP rebuild examples")
     mode.add_argument("--tar-order", action="store_true", help="generate the GNU tar file-list examples")
+    mode.add_argument("--xz-modes", action="store_true", help="compare XZ encoder modes on the TAR examples")
     mode.add_argument("--npm-exports", action="store_true", help="generate the npm declaration examples")
     mode.add_argument("--wheel-api", action="store_true", help="generate the Python argument order examples")
     mode.add_argument("--asar", action="store_true", help="generate the Electron ASAR integrity examples")
@@ -228,10 +253,12 @@ def main() -> None:
                 write_npm_exports(stage.resolve())
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 parser.exit(2, f"Could not generate npm fixtures: {error}\n")
-        elif args.tar_order:
+        elif args.tar_order or args.xz_modes:
             try:
                 write_tar_order_examples(stage.resolve())
-            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                if args.xz_modes:
+                    write_xz_examples(stage.resolve())
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
                 parser.exit(2, f"Could not generate TAR fixtures: {error}\n")
         elif args.wheel_api:
             write_wheel_api_examples(stage)

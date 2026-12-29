@@ -27,6 +27,8 @@ For the TASK-01 versioned Notes caller, independently match the undefined functi
 
 For the Notes build directory case, independently compare the complete ELF files and resolve the types of `notes_lookup` in both mapped outputs. In the changed-source control check the input hash, the code section and the same public signature. Preserve the observed byte difference even when signature comparison passes.
 
+For TASK-05 compressed TARs, independently hash both original packages and compare their decoded bytes. Repeat Sable's XZ exercise using the pinned compression settings. Check the original mismatch, the byte-identical rebuild using `-T+1` and the changed-content control using the same encoder. Leave the cause unverified if the recipe or source TAR is missing.
+
 For the TASK-05 GNU tar file-list exercise, independently list the two regular files in each archive. Match complete records by name, including their headers and padding, then compare the remaining bytes. Repeat the sorted-list and changed-content controls before attributing the fixture mismatch to order. [GNU tar reproducibility](https://www.gnu.org/software/tar/manual/html_section/Reproducibility.html).
 
 For a TASK-05 ZIP rebuild mismatch, recompute both whole-file hashes, check the exact member name is unique in both inventories, and hash its uncompressed bytes independently. For the one-entry date control, compare the complete offset list against both local and central header layouts. If any offset is unexplained, leave the cause open. Keep the failed byte-for-byte result even when the selected file has the same hash. [zipdetails v4.009](https://github.com/pmqs/zipdetails/releases/tag/v4.009).

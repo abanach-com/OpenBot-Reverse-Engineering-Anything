@@ -52,6 +52,10 @@ When two builds from the same declared inputs produce different ZIP hashes, comp
 
 Orion runs `python imported/make_release_pair.py --tar-order task05-tar` with a new destination. Sable records the GNU tar version, the file-list digests, the member order and the whole-archive digests. Themis follows the TAR exercise in Sable's skill and accounts for both complete member records and the trailing bytes. Sorting the reversed list should recover the baseline archive. A same-length edit to the first file should still change its content. [GNU tar reproducibility](https://www.gnu.org/software/tar/manual/html_section/Reproducibility.html).
 
+### Compare XZ encoder modes
+
+Orion runs `python imported/make_release_pair.py --xz-modes task05-xz` in a fresh destination. Sable follows the XZ exercise in his skill, records the tool versions, both package hashes and both decoded TAR hashes, and repeats the compression with just the encoder mode changed. Themis compares the original packages, decodes each independently and checks the same-mode and changed-content controls. Record the original byte mismatch even when the controlled build reproduces the candidate.
+
 ### Check the component inventory
 
 If the scope includes a software bill of materials, ask Mira for a separate declaration review. In this example Mira’s workspace includes `baseline.cdx.json` and `candidate.cdx.json`, already bound to the generated ZIPs. Give her both archive digests. Expect `sample-renderer` to move from 1.0 to 1.1 and from MIT to Apache-2.0. The candidate adds `sample-formatter` with its license unspecified. Themis can verify the exact rows independently. Sable records any decision that requires the missing declaration as pending.

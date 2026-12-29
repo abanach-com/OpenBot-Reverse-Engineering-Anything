@@ -40,7 +40,7 @@ jobs:
           python -B scripts/test_notes_abi.py
       - name: Test the packaged ZIP rebuild controls
         run: python -B scripts/test_zip_rebuilds.py
-      - name: Test GNU tar file-list ordering in the packaged fixture generator
+      - name: Test TAR file-list order and XZ encoder modes from the import ZIP
         run: python -B scripts/test_tar_order.py
       - name: Test the packaged Protobuf schemas
         shell: bash
