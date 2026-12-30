@@ -86,6 +86,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.38.0.** Update Orion's `make_release_pair.py` and TASK-05 template, and merge Sable's and Themis's skill updates. The [XZ encoder exercise](agents/rea-security-exposure/skills/rea-security-and-exposure-audit/references/xz-modes.md) shows how selecting an encoder mode can reproduce a compressed release when the underlying TAR already matches.
 
+**Updating from v1.39.0.** Add `notes-reflow.html` beside Linden's other Notes fixtures, update `check_notes_ui.py`, and merge Linden's and Themis's skills and Orion's TASK-06 template. The [narrow viewport exercise](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#open-a-long-titled-note-at-320-css-pixels) detects a clipped Open note button even when the accessibility audit passes.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

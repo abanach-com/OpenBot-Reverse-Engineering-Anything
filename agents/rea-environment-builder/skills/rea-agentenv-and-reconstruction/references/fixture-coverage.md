@@ -98,7 +98,7 @@ Expect `coverage.reads.state` to be `1` and both `coverage.writes.served` and `c
 
 ## Check the Notes web interface
 
-The team ZIP installs `notes.html`, `notes-archive.html` and `check_notes_ui.py` together in Linden's `imported/` directory. When installing the skill alone, take all three files from `agents/rea-environment-builder/files/` at the same team tag. Give Themis their SHA-256 digests and the expected states below before sharing your results.
+The team ZIP installs `notes.html`, `notes-archive.html`, `notes-reflow.html` and `check_notes_ui.py` together in Linden's `imported/` directory. When installing the skill alone, take all four files from `agents/rea-environment-builder/files/` at the same team tag. Give Themis their SHA-256 digests and the expected states below before sharing your results.
 
 | Action | Visible result | Accessibility check |
 | --- | --- | --- |
@@ -113,13 +113,24 @@ python -m pip install playwright==1.59.0 axe-playwright-python==0.1.10
 python -m playwright install --only-shell chromium
 ```
 
-In the directory containing the three reviewed files, run the bundled check. The test loads the authored HTML in memory in an offline browser context. It requires zero page requests.
+In the directory containing the four reviewed files, run the bundled check. The test loads the authored HTML in memory in an offline browser context. It requires zero page requests.
 
 ```sh
 python -B check_notes_ui.py
 ```
 
-Expect nineteen passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the three file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+Expect 23 passing tests. The two click tests exercise Save and Reset twice. The second fixture variant sets `aria-hidden="true"` on the status in memory. Its Saved text must remain visible and the same ARIA assertion must reject it. A passing control means the test detected that specific regression. If Chromium or Playwright is unavailable, record the case as unverified. Report the browser and Playwright versions with the four file digests. The snapshot covers this browser's exposed role and text. Screen-reader announcements, HAR replay and Linux desktop export each require their own evidence. [ARIA snapshot assertions](https://playwright.dev/python/docs/aria-snapshots).
+
+### Open a long-titled note at 320 CSS pixels
+
+In `notes-reflow.html`, a long survey title shares a row with **Open note**. Open a fresh fixture for each case. Set a 720 CSS pixel viewport height, choose the width below and check the initial `Ready` status. In the control, change only the row's `flex-wrap` to `nowrap` in memory.
+
+| Viewport width | Original row | No-wrap control |
+| --- | --- | --- |
+| 1280 CSS pixels | Click opens the note | Click opens the note |
+| 320 CSS pixels | Button wraps below the title and click opens the note | Button lies beyond the right edge, click times out and status stays `Ready` |
+
+Record the button bounds, the target under its center, and the status after a normal pointer click. The root scroll width equals the viewport width and the configured axe audit reports zero violations in all four cases. The clipped button still passes Playwright's visibility check. Accept this action only when the user can reach it and the status changes to `Note opened`. The exercise measures Chromium at the stated viewport sizes. Browser zoom, other actions and overall WCAG conformance require separate evidence. [WCAG 2.2 Reflow criterion](https://github.com/w3c/wcag/blob/1dfe1647bdecf32fb4f76b9ce1cc33139505630c/guidelines/sc/21/reflow.html)
 
 ### Keyboard checks
 

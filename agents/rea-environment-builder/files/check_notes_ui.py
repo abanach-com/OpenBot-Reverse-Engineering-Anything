@@ -3,6 +3,7 @@
 import unittest
 from pathlib import Path
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import expect, sync_playwright
 try:
     from axe_playwright_python.sync_playwright import Axe
@@ -346,6 +347,59 @@ class ArchiveKeyboardTest(OfflineFixtureTest):
         expect(self.page.get_by_role("button", name="Open Dune survey")).to_be_focused()
         self.page.keyboard.press("Enter")
         expect(self.page.get_by_role("status")).to_have_text("Dune survey opened")
+
+
+class NoteReflowTest(OfflineFixtureTest):
+    fixture_name = "notes-reflow.html"
+
+    def check_open_action(self, width, *, disable_wrap=False, clipped=False):
+        self.page.set_viewport_size({"width": width, "height": 720})
+        if disable_wrap:
+            self.page.add_style_tag(content=".note-row { flex-wrap: nowrap; }")
+        button = self.page.get_by_role("button", name="Open note", exact=True)
+        status = self.page.get_by_role("status")
+        expect(status).to_have_text("Ready")
+        expect(button).to_be_visible()
+        self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), width)
+        self.assert_no_axe_violations(f"survey notebook at {width}px, disable_wrap={disable_wrap}")
+
+        box = button.bounding_box()
+        self.assertIsNotNone(box)
+        hits_button = button.evaluate("""button => {
+            const rect = button.getBoundingClientRect();
+            const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+            return button.contains(hit);
+        }""")
+        if clipped:
+            self.assertGreaterEqual(box["x"], width)
+            self.assertFalse(hits_button)
+            with self.assertRaises(PlaywrightTimeoutError):
+                button.click(timeout=1000)
+            expect(status).to_have_text("Ready")
+        else:
+            self.assertGreaterEqual(box["x"], 0)
+            self.assertLessEqual(box["x"] + box["width"], width)
+            self.assertTrue(hits_button)
+            button.click()
+            expect(status).to_have_text("Note opened")
+
+        wrap = "nowrap" if disable_wrap else "wrap"
+        print(
+            f"viewport={width}x720 wrap={wrap} button_bounds={box} "
+            f"center_hits_button={hits_button} status={status.inner_text()!r}"
+        )
+
+    def test_wide_open(self):
+        self.check_open_action(1280)
+
+    def test_narrow_open(self):
+        self.check_open_action(320)
+
+    def test_wide_open_without_wrapping(self):
+        self.check_open_action(1280, disable_wrap=True)
+
+    def test_narrow_control_clips_the_open_button(self):
+        self.check_open_action(320, disable_wrap=True, clipped=True)
 
 
 if __name__ == "__main__":

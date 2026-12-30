@@ -331,6 +331,7 @@ class ArchiveTests(unittest.TestCase):
                 "import runpy, sys, types\n"
                 "pw = types.ModuleType('playwright')\n"
                 "sync_api = types.ModuleType('playwright.sync_api')\n"
+                "sync_api.TimeoutError = TimeoutError\n"
                 "sync_api.expect = lambda *a, **kw: None\n"
                 "sync_api.sync_playwright = lambda: None\n"
                 "pw.sync_api = sync_api\n"

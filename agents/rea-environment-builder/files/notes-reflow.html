@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Original reflow fixture for https://github.com/nightly-labs/openbot -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Survey notebook</title>
+  <style>
+    .note-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      overflow: clip;
+    }
+    .note-title {
+      flex: none;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    button {
+      flex: none;
+      min-height: 32px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Survey notebook</h1>
+    <div class="note-row">
+      <span class="note-title">Winter survey of the northern tidal pools and coastal paths</span>
+      <button type="button">Open note</button>
+    </div>
+    <p role="status">Ready</p>
+  </main>
+  <script>
+    document.querySelector("button").addEventListener("click", () => {
+      document.querySelector('[role="status"]').textContent = "Note opened";
+    });
+  </script>
+</body>
+</html>
