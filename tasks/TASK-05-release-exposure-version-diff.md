@@ -80,6 +80,10 @@ For a component scope review, Mira also compares `declared_scope` and `effective
 
 Orion runs `python imported/make_release_pair.py --npm-exports notes-exports` and gives Aster the two tarballs and their hashes. Aster follows the packed npm export reference in the static-artifact skill. Record a separate row for each of the import and require declarations and each JavaScript default. Themis independently reads the archive and checks the strict TypeScript consumers on the original Notes fixtures. The candidate omits only `package/dist/index.d.mts`. Both JavaScript paths still resolve, and only the ES module consumer gives TS7016. For a supplied release, record consumer compatibility as unverified until a representative consumer is tested.
 
+### Locate the embedded NuGet README
+
+Orion runs `python imported/make_release_pair.py --nuget-readme task05-nuget` with a new destination and hands Aster the three package digests. Aster follows the NuGet README reference in the static-artifact skill and reports the root manifest, declared path and observed member. Expect `present` for the baseline, `missing-file` when the README moves to the root and `undeclared` when only the declaration is removed. Themis independently checks the manifest and full member names. If the plan requires an embedded README, Sable holds the release on a confirmed omission and requests more evidence for an unverified read.
+
 ### Check a Debian package variant
 
 Orion supplies the local `.deb`, its approved SHA-256, package identity and the release plan's variant rule. Aster runs `check_deb_variant.py` from the imported workspace with `--expect-absent` or `--expect amd64v3` as applicable. A baseline package carrying an unexpected `amd64v1` is a mismatch even when its filename and architecture agree. Themis independently hashes the package and reads the named control fields with `dpkg-deb --field`. Sable records the packaging verdict. A missing plan or incomplete read leaves it unverified. Actual CPU compatibility needs separate evidence.

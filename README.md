@@ -88,6 +88,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.39.0.** Add `notes-reflow.html` beside Linden's other Notes fixtures, update `check_notes_ui.py`, and merge Linden's and Themis's skills and Orion's TASK-06 template. The [narrow viewport exercise](agents/rea-environment-builder/skills/rea-agentenv-and-reconstruction/references/fixture-coverage.md#open-a-long-titled-note-at-320-css-pixels) detects a clipped Open note button even when the accessibility audit passes.
 
+**Updating from v1.40.0.** Add `check_nuget_readme.py` to Aster's imported workspace, update Orion's `make_release_pair.py` and TASK-05 template, and merge Aster's and Themis's skill updates. The [NuGet README exercise](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/nuget-readme.md) checks whether the declared document is present under its full path in the shipped package.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

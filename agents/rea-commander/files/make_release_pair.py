@@ -154,6 +154,37 @@ def write_npm_exports(stage: Path) -> None:
             (stage / "notes-export-fixture-1.0.0.tgz").rename(stage / f"{label}.tgz")
 
 
+def write_nuget_examples(stage: Path) -> None:
+    manifest = (
+        '<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">'
+        '<metadata><id>Demo.Notes</id><version>1.0.0</version><authors>Demo</authors>'
+        '<description>Survey notes fixture</description>{readme}</metadata></package>'
+    )
+    common = {
+        "[Content_Types].xml": (
+            b'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            b'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            b'<Default Extension="nuspec" ContentType="application/octet-stream"/>'
+            b'<Default Extension="md" ContentType="text/markdown"/></Types>'
+        ),
+        "_rels/.rels": (
+            b'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            b'<Relationship Id="manifest" Target="/Demo.Notes.nuspec" '
+            b'Type="http://schemas.microsoft.com/packaging/2010/07/manifest"/></Relationships>'
+        ),
+    }
+    declaration = "<readme>docs/README.md</readme>"
+    for label, path, field in (
+        ("baseline", "docs/README.md", declaration),
+        ("moved", "README.md", declaration),
+        ("undeclared", "docs/README.md", ""),
+    ):
+        write_package(stage / f"{label}.nupkg", {
+            **common, "Demo.Notes.nuspec": manifest.format(readme=field).encode(),
+            path: b"# Demo Notes\n",
+        })
+
+
 def write_wheel_api_examples(stage: Path) -> None:
     for version, parameters, offset in (
         ("1.0", "title, limit=10", "0"),
@@ -239,6 +270,7 @@ def main() -> None:
     mode.add_argument("--tar-order", action="store_true", help="generate the GNU tar file-list examples")
     mode.add_argument("--xz-modes", action="store_true", help="compare XZ encoder modes on the TAR examples")
     mode.add_argument("--npm-exports", action="store_true", help="generate the npm declaration examples")
+    mode.add_argument("--nuget-readme", action="store_true", help="generate the NuGet README path examples")
     mode.add_argument("--wheel-api", action="store_true", help="generate the Python argument order examples")
     mode.add_argument("--asar", action="store_true", help="generate the Electron ASAR integrity examples")
     args = parser.parse_args()
@@ -260,6 +292,8 @@ def main() -> None:
                     write_xz_examples(stage.resolve())
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 parser.exit(2, f"Could not generate TAR fixtures: {error}\n")
+        elif args.nuget_readme:
+            write_nuget_examples(stage)
         elif args.wheel_api:
             write_wheel_api_examples(stage)
         elif args.asar:

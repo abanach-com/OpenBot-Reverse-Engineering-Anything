@@ -34,3 +34,5 @@ When the release promises Python source for a named console command, give Themis
 When a Python caller depends on argument order, [compare the two wheel declarations](references/wheel-metadata.md#check-positional-arguments-across-releases). Trace the same call on each side and give Themis the parameter that receives each positional value.
 
 See [Package inventory reference](references/package-inventory.md).
+
+For a local NuGet package, follow the [embedded README exercise](references/nuget-readme.md). Match the manifest declaration to the complete archive path and give Sable the package digest, declared path, observed member and byte count.
