@@ -90,6 +90,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.40.0.** Add `check_nuget_readme.py` to Aster's imported workspace, update Orion's `make_release_pair.py` and TASK-05 template, and merge Aster's and Themis's skill updates. The [NuGet README exercise](agents/rea-static-artifacts/skills/rea-artifact-and-managed-triage/references/nuget-readme.md) checks whether the declared document is present under its full path in the shipped package.
 
+**Updating from v1.41.0.** Copy Mira's updated `compare_components.py` and `notes-license-text.cdx.json` into her imported workspace. Merge the Mira and Themis skill updates and Orion's TASK-05 template. The [license text exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/license-text.md) checks which custom license has text available offline.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.

@@ -54,7 +54,7 @@ WORKSPACE_FILES = {
         "compare_components.py", "baseline.cdx.json", "candidate.cdx.json",
         "notes-graph-baseline.cdx.json", "notes-graph-candidate.cdx.json", "notes-local-edge.cdx.json",
         "notes-scope-baseline.cdx.json", "notes-scope-candidate.cdx.json",
-        "notes-license-baseline.cdx.json", "notes-license-candidate.cdx.json",
+        "notes-license-baseline.cdx.json", "notes-license-candidate.cdx.json", "notes-license-text.cdx.json",
         "notes-hash-baseline.cdx.json", "notes-hash-candidate.cdx.json",
     ),
     "rea-environment-builder": ("AGENTENV_CONSTRUCTION_PLAYBOOK.md", "notes.html", "notes-archive.html", "notes-reflow.html", "check_notes_ui.py"),

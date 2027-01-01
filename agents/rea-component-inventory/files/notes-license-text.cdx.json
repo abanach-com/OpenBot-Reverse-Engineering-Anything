@@ -1,0 +1,90 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "task05-demo",
+      "version": "1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1d40ba1f482b4a9b812b0ee6fe4d5f783c1d3de81fc2cbf12f1c466ece9c5c1e"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "notes-embedded",
+      "version": "1.0",
+      "licenses": [
+        {
+          "expression": "MIT OR LicenseRef-Notes-Demo",
+          "acknowledgement": "declared",
+          "expressionDetails": [
+            {
+              "licenseIdentifier": "LicenseRef-Notes-Demo",
+              "url": "https://example.invalid/notes-license.txt",
+              "text": {
+                "contentType": "text/plain",
+                "content": "Synthetic license notice.\n"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "notes-other",
+      "version": "1.0",
+      "licenses": [
+        {
+          "expression": "MIT OR LicenseRef-Notes-Demo",
+          "acknowledgement": "declared",
+          "expressionDetails": [
+            {
+              "licenseIdentifier": "LicenseRef-Notes-Demo-Other",
+              "url": "https://example.invalid/notes-license.txt",
+              "text": {
+                "contentType": "text/plain",
+                "content": "Synthetic license notice.\n"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "notes-url",
+      "version": "1.0",
+      "licenses": [
+        {
+          "expression": "MIT OR LicenseRef-Notes-Demo",
+          "acknowledgement": "declared",
+          "expressionDetails": [
+            {
+              "licenseIdentifier": "LicenseRef-Notes-Demo",
+              "url": "https://example.invalid/notes-license.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "notes-omitted",
+      "version": "1.0",
+      "licenses": [
+        {
+          "expression": "MIT OR LicenseRef-Notes-Demo",
+          "acknowledgement": "declared"
+        }
+      ]
+    }
+  ]
+}

@@ -448,11 +448,93 @@ def local_edge_command(argv):
     print(json.dumps({**identity, "local_edge": evidence}, indent=2))
 
 
+def attachment_evidence(detail, pointer):
+    evidence = {"pointer": pointer}
+    if "text" not in detail:
+        url = detail.get("url")
+        if url is None:
+            return {**evidence, "status": "no-text"}
+        if isinstance(url, str) and url.strip():
+            return {**evidence, "status": "url-only"}
+        return {**evidence, "status": "unknown"}
+    attachment = detail["text"]
+    if (not isinstance(attachment, dict) or attachment.get("contentType", "text/plain") != "text/plain"
+            or "encoding" in attachment or not isinstance(attachment.get("content"), str)):
+        return {**evidence, "status": "unknown"}
+    content = attachment["content"]
+    if not content.strip():
+        return {**evidence, "status": "empty-text"}
+    data = content.encode("utf-8")
+    return {**evidence, "status": "present", "content_pointer": pointer + "/text/content",
+            "utf8_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def inspect_license_text(doc, pointer, identifier):
+    evidence = {"license_pointer": pointer, "license_identifier": identifier, "status": "unknown"}
+    if doc["specVersion"] != "1.7":
+        return {**evidence, "reason": "expressionDetails requires CycloneDX 1.7"}
+    location = re.fullmatch(r"/components/(0|[1-9][0-9]*)/licenses/(0|[1-9][0-9]*)", pointer)
+    if not location or not re.fullmatch(r"LicenseRef-[A-Za-z0-9.-]+", identifier):
+        raise ValueError("expected a top-level license row pointer and a local LicenseRef identifier")
+    component_index, license_index = map(int, location.groups())
+    if component_index >= len(doc["components"]):
+        return {**evidence, "reason": "component row unavailable"}
+    rows = doc["components"][component_index].get("licenses")
+    if not isinstance(rows, list) or license_index >= len(rows):
+        return {**evidence, "reason": "license row unavailable"}
+    row = rows[license_index]
+    if (not isinstance(row, dict) or "license" in row or row.get("acknowledgement") != "declared"
+            or not isinstance(row.get("expression"), str)):
+        return {**evidence, "reason": "expected a declared expression"}
+    # A lexical lookup in a previously checked expression. Keep case and document qualifiers.
+    if identifier not in re.split(r"[\s()]+", row["expression"]):
+        return {**evidence, "reason": "identifier is not a term in the selected expression"}
+    details = row.get("expressionDetails", [])
+    if not isinstance(details, list):
+        return {**evidence, "reason": "invalid expressionDetails array"}
+    matches = []
+    for index, detail in enumerate(details):
+        if not isinstance(detail, dict) or not isinstance(detail.get("licenseIdentifier"), str):
+            return {**evidence, "reason": "invalid expression detail"}
+        if detail["licenseIdentifier"] == identifier:
+            matches.append(attachment_evidence(detail, f"{pointer}/expressionDetails/{index}"))
+    statuses = {match["status"] for match in matches}
+    if "present" in statuses:
+        status = "present"
+    elif not matches:
+        status = "no-matching-detail"
+    elif len(statuses) == 1:
+        status = statuses.pop()
+    elif "unknown" in statuses:
+        status = "unknown"
+    else:
+        status = "no-text"
+    return {**evidence, "status": status, "matches": matches}
+
+
+def license_text_command(argv):
+    parser = argparse.ArgumentParser(description="Locate offline text for a declared local LicenseRef.")
+    parser.add_argument("document", type=Path)
+    parser.add_argument("license_pointer")
+    parser.add_argument("identifier")
+    parser.add_argument("--release-sha256", required=True)
+    parser.add_argument("--receipt", type=Path, help="trusted receipt from Aster's local catalog run")
+    args = parser.parse_args(argv)
+    try:
+        doc, identity = bound_document(args.document, args.release_sha256, args.receipt)
+        result = inspect_license_text(doc, args.license_pointer, args.identifier)
+    except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError) as error:
+        parser.exit(2, (str(error) if type(error) is ValueError else "unreadable or invalid SBOM") + "\n")
+    print(json.dumps({**identity, "license_text": result}, indent=2))
+
+
 def main():
+    if sys.argv[1:2] == ["--license-text"]:
+        return license_text_command(sys.argv[2:])
     if sys.argv[1:2] == ["--local-edge"]:
         return local_edge_command(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__, epilog=(
-        "For a single document use: --local-edge DOCUMENT SOURCE_REF TARGET_REF --release-sha256 DIGEST"
+        "Single-document commands: --local-edge and --license-text. Use COMMAND --help for arguments."
     ))
     for side in ("baseline", "candidate"):
         parser.add_argument(side, type=Path)

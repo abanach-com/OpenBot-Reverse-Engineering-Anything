@@ -64,6 +64,8 @@ If a supplied ZIP contains installed npm packages but no inventory, Aster can ru
 
 For a release with a declared license and a separate SBOM producer conclusion, ask Mira for `--license-roles`. The two Notes license fixtures describe the same release. Only the concluded expression changes, from MIT to Apache-2.0. Themis checks each value and acknowledgement at its reported JSON Pointer. Sable records which statement changed and requests supporting evidence if the decision depends on the conclusion.
 
+When the release plan requires custom license text for offline review, give Mira a schema-checked CycloneDX 1.7 document, the observed release digest, a declared expression row and its local LicenseRef. Use the four cases in her license text exercise. Themis independently checks the matching identifier, source pointer and text bytes. Sable records a URL-only or missing match against the supplied requirement. Unsupported input leaves the result unverified.
+
 For two single SPDX expressions, Mira can add `--spdx-logic` to the component comparison. Ask Themis to check the original rows and their acknowledgement fields. Reordering `MIT OR Apache-2.0` preserves the formula. Replacing `OR` with `AND` changes it. Missing or unsupported input leaves the logical result unknown.
 
 For a question about a direct dependency, give Mira the selected versioned PURL and both approved release hashes. The Notes graph fixtures add a direct declaration from Notes to storage while retaining the existing path through renderer. Ask Themis to resolve the local references at each document's dependency row and replay the missing-row control. A missing row leaves the comparison unknown.

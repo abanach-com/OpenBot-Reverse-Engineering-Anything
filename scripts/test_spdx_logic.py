@@ -28,10 +28,67 @@ class SpdxComparisonTests(unittest.TestCase):
             roster = json.loads(archive.read("openbot-import.json"))["agents"]
             mira = next(agent for agent in roster if agent["key"] == "rea-component-inventory")
             self.helper.write_bytes(archive.read(f"{mira['files']}/{self.helper.name}"))
+            self.text_doc = json.loads(archive.read(f"{mira['files']}/notes-license-text.cdx.json"))
             self.role_docs = [json.loads(archive.read(f"{mira['files']}/notes-license-{side}.cdx.json"))
                               for side in ("baseline", "candidate")]
             self.docs = [json.loads(archive.read(f"{mira['files']}/{side}.cdx.json"))
                          for side in ("baseline", "candidate")]
+
+    def read_license_text(self, doc, component=0, row=0):
+        path = self.root / "text.cdx.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        digest = doc["metadata"]["component"]["hashes"][0]["content"]
+        run = subprocess.run([sys.executable, "-IBS", self.helper, "--license-text", path,
+                              f"/components/{component}/licenses/{row}", "LicenseRef-Notes-Demo",
+                              "--release-sha256", digest], capture_output=True, text=True, timeout=15)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads(run.stdout)
+        self.assertEqual(report["document_sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+        return report["license_text"]
+
+    def test_license_text_in_packaged_example(self):
+        for index, status in enumerate(("present", "no-matching-detail", "url-only", "no-matching-detail")):
+            with self.subTest(index=index):
+                evidence = self.read_license_text(self.text_doc, index)
+                self.assertEqual(evidence["status"], status)
+                if index == 0:
+                    match, = evidence["matches"]
+                    self.assertEqual(match["content_pointer"], "/components/0/licenses/0/expressionDetails/0/text/content")
+                    self.assertEqual(match["utf8_bytes"], 26)
+                    self.assertEqual(match["sha256"], hashlib.sha256(b"Synthetic license notice.\n").hexdigest())
+
+    def test_only_exact_local_terms_in_declared_row(self):
+        row = self.text_doc["components"][0]["licenses"][0]
+        for expression, role in (("MIT OR LicenseRef-Notes-Demo-Other", "declared"),
+                                 ("DocumentRef-other:LicenseRef-Notes-Demo", "declared"),
+                                 ("LicenseRef-Notes-Demo", "concluded")):
+            row.update(expression=expression, acknowledgement=role)
+            self.assertEqual(self.read_license_text(self.text_doc)["status"], "unknown")
+        self.assertEqual(self.read_license_text(self.text_doc, row=1)["status"], "unknown")
+
+    def test_repeated_id_keeps_individual_text_evidence(self):
+        details = self.text_doc["components"][0]["licenses"][0]["expressionDetails"]
+        details.insert(0, {"licenseIdentifier": "LicenseRef-Notes-Demo", "url": "https://example.invalid/"})
+        result = self.read_license_text(self.text_doc)
+        self.assertEqual(result["status"], "present")
+        self.assertEqual([m["status"] for m in result["matches"]], ["url-only", "present"])
+        self.assertTrue(result["matches"][1]["content_pointer"].endswith("/1/text/content"))
+
+    def test_empty_unsupported_and_missing_text(self):
+        detail = self.text_doc["components"][0]["licenses"][0]["expressionDetails"][0]
+        for attachment, expected in (({"content": "   "}, "empty-text"),
+                                     ({"encoding": "base64", "content": "WA=="}, "unknown"),
+                                     ({"contentType": "text/html", "content": "<p>x</p>"}, "unknown"),
+                                     ({"content": "AΩ\n"}, "present")):
+            detail["text"] = attachment
+            result = self.read_license_text(self.text_doc)
+            self.assertEqual(result["status"], expected)
+            if expected == "present":
+                self.assertEqual(result["matches"][0]["utf8_bytes"], 4)
+        del detail["text"], detail["url"]
+        self.assertEqual(self.read_license_text(self.text_doc)["status"], "no-text")
+        self.text_doc["specVersion"] = "1.6"
+        self.assertEqual(self.read_license_text(self.text_doc)["status"], "unknown")
 
     def compare(self, old, new, *, logic=True, isolated=False, roles=False):
         args = [sys.executable, "-B"]

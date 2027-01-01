@@ -45,6 +45,8 @@ For a TASK-05 CycloneDX component scope comparison, read the raw `scope` field a
 
 For a TASK-05 license-role comparison, open each reported pointer in the original SBOM. Check the acknowledgement beside the expression or inside the license object and compare values within that role across documents. Keep an unlabeled entry unspecified. In the Notes 1.7 pair the package declaration stays fixed while the SBOM producer changes its conclusion.
 
+For a TASK-05 custom license text finding, reopen the selected declared expression in the original CycloneDX 1.7 document. Match the exact LicenseRef in its own expression details, then independently count and hash the UTF-8 bytes, including any final newline. Record URL-only and missing matches separately.
+
 For TASK-05 SPDX findings, locate the two expressions at the supplied document hashes and JSON Pointers. Check their acknowledgements. Derive the expected logical result before reading Mira's report. For example, assign MIT true and Apache-2.0 false. That assignment distinguishes `MIT OR Apache-2.0` from `MIT AND Apache-2.0`. Preserve the source text and mark a missing declaration unknown.
 
 For a TASK-05 Debian package, independently hash Orion's original file and check its approved SHA-256. Run `dpkg-deb --field FILE Package Version Architecture Architecture-Variant`, check the exit status and identity fields, and compare the optional field with Orion's policy before reading Aster's receipt. A successful read can omit the field. Treat a missing policy or failed read as unverified.
