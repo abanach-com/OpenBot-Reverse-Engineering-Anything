@@ -150,6 +150,64 @@ class NotesAbiTests(unittest.TestCase):
         self.assertIsNone(self.read_types("partial.so"))
 
 
+class NotesCppCallerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name)
+        sources = ("baseline/notes.hpp", "candidate/notes.hpp", "client.cpp", "explicit-client.cpp", "notes.cpp")
+        with ZipFile(BUNDLE) as archive:
+            for name in sources:
+                path = cls.work / name
+                path.parent.mkdir(exist_ok=True)
+                path.write_bytes(archive.read(f"agents/rea-binary-decompiler/files/notes-cpp/{name}"))
+
+    def run_tool(self, *args, check=True):
+        return subprocess.run(
+            args, cwd=self.work, env={**os.environ, "LC_ALL": "C", "DEBUGINFOD_URLS": ""},
+            capture_output=True, text=True, timeout=30, check=check,
+        )
+
+    def test_existing_call_and_explicit_argument_control(self):
+        old = (self.work / "baseline/notes.hpp").read_bytes()
+        new = (self.work / "candidate/notes.hpp").read_bytes()
+        self.assertEqual(old.count(b" = 20"), 1)
+        self.assertEqual(old.replace(b" = 20", b""), new)
+        for header in ("baseline", "candidate"):
+            for client in ("client.cpp", "explicit-client.cpp"):
+                with self.subTest(header=header, client=client):
+                    result = self.run_tool("g++", "-std=c++17", "-I", header, "-fsyntax-only", client, check=False)
+                    if header == "candidate" and client == "client.cpp":
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("too few arguments", result.stderr)
+                        self.assertIn("candidate/notes.hpp", result.stderr)
+                        self.assertIn("notes::page_limit", result.stderr)
+                    else:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_original_object_links_to_both_libraries(self):
+        self.run_tool("g++", "-std=c++17", "-I", "baseline", "-c", "client.cpp", "-o", "original.o")
+        include = self.work / "include"
+        include.mkdir()
+        libraries = []
+        for version in ("baseline", "candidate"):
+            directory = self.work / version
+            (include / "notes.hpp").write_bytes((directory / "notes.hpp").read_bytes())
+            library = directory / "libnotes.so.1"
+            libraries.append(library)
+            self.run_tool("g++", "-std=c++17", "-O0", "-g", "-fPIC", "-shared", "-Wl,-soname,libnotes.so.1",
+                          "-I", "include", "notes.cpp", "-o", library)
+            exports = self.run_tool("nm", "-DC", "--defined-only", library).stdout
+            self.assertRegex(exports, r"(?m) T notes::page_limit\(int\)$")
+            client = directory / "client"
+            self.run_tool("g++", "original.o", library, "-o", client)
+            self.assertRegex(self.run_tool("readelf", "-d", client).stdout,
+                             r"\(NEEDED\).*Shared library: \[libnotes\.so\.1\]")
+        self.assertEqual(libraries[0].read_bytes(), libraries[1].read_bytes())
+        self.run_tool("abidiff", "--no-default-suppression", *libraries)
+
+
 class NotesSymbolVersionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

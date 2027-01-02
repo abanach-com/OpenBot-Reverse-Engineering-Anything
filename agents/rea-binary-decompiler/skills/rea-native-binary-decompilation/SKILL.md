@@ -21,6 +21,8 @@ See [Native inventory reference](references/native-inventory.md).
 
 For a public C interface, use the [Notes ABI exercise](references/notes-abi.md) to compare one named export across two Linux ELF releases. Obtain its parameter and return types from each build before interpreting the comparison. If a declaration is missing, record the export name and leave the signature unverified.
 
+For a C++ source compatibility promise, [compile the unchanged Notes caller](references/cpp-default-argument.md) with each public header. Record which call fails and why, then check whether an object built with the old header still links to the candidate.
+
 For an existing ELF caller, [match its required symbol version](references/notes-abi.md#match-a-callers-required-symbol-version) to a defined dynamic export in each library. Record the version need and its provider alongside the symbol.
 
 For a build directory discrepancy, [rebuild the Notes fixture](references/notes-abi.md#rebuild-the-same-source-in-two-directories) and give Sable and Themis the original and path-mapped pairs for independent checks.

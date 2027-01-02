@@ -25,6 +25,8 @@ WORKSPACE_FILES = {
     "rea-commander": ("EVIDENCE_LEDGER_TEMPLATE.md", "TARGET_ROUTING_MATRIX.md", "make_release_pair.py"),
     "rea-binary-decompiler": (
         "NATIVE_PROVIDER_CHECKLIST.md", "read_elf_header.py",
+        "notes-cpp/baseline/notes.hpp", "notes-cpp/candidate/notes.hpp",
+        "notes-cpp/client.cpp", "notes-cpp/explicit-client.cpp", "notes-cpp/notes.cpp",
         "notes-abi/baseline.c", "notes-abi/body-only.c", "notes-abi/changed.c",
         "notes-abi/rebuild-paths.sh", "notes-abi/build-versions.sh",
         "notes-abi/versioned.c", "notes-abi/version-client.c", "notes-abi/notes.map",

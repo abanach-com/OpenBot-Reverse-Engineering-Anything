@@ -92,6 +92,8 @@ A production OpenBot multi-agent team built specifically for [OpenBot](https://g
 
 **Updating from v1.41.0.** Copy Mira's updated `compare_components.py` and `notes-license-text.cdx.json` into her imported workspace. Merge the Mira and Themis skill updates and Orion's TASK-05 template. The [license text exercise](agents/rea-component-inventory/skills/rea-component-license-review/references/license-text.md) checks which custom license has text available offline.
 
+**Updating from v1.42.0.** Copy Flint's `notes-cpp/` directory into his imported workspace. Merge the Flint and Themis skill updates and Orion's TASK-05 template. The [C++ header exercise](agents/rea-binary-decompiler/skills/rea-native-binary-decompilation/references/cpp-default-argument.md) checks whether an existing caller can still omit a function argument after a library update.
+
 ### Set up the team from a prompt
 
 Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md) into a setup agent on your target OpenBot server. It needs access to the published repository and the server operations required to set up the section, agents, workspace files, skills, and channel. Use the ZIP route for a local checkout or when those operations are unavailable.
